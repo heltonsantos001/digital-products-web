@@ -12,6 +12,8 @@
   body {
     overflow-x: hidden;
     max-width: 100vw;
+    background-color: #DECBB0;
+    color: #241c14;
   }
 }
 
@@ -21,24 +23,24 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #DECBB0;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #BAA68B;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9E8B72;
 }
 
 /* Glass & Glow utilities */
 .glass-card {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
 }
 
 .bg-dot-pattern {
-  background-image: radial-gradient(#dcd5e7 1.2px, transparent 1.2px);
+  background-image: radial-gradient(#beab90 1.3px, transparent 1.3px);
   background-size: 16px 16px;
 }
 
@@ -55,32 +57,34 @@
   right: -2px;
   bottom: 4px;
   height: 42%;
-  background-color: #fdd853;
+  background-color: #F8C853;
   z-index: -1;
   border-radius: 4px;
 }
 
-/* Identidade visual Meu Mundo de Recortes — storefront */
+/* Identidade visual Meu Mundo de Recortes — Fundo da página marrom claro elegante */
 .storefront-theme {
-  color: #1e1b2e;
-  background: #ffffff;
+  color: #241c14;
+  background-color: #DECBB0;
   font-family: 'Plus Jakarta Sans', 'Nunito', system-ui, -apple-system, sans-serif;
 }
 .storefront-theme button,
 .storefront-theme a,
-.storefront-theme input {
+.storefront-theme input,
+.storefront-theme textarea {
   -webkit-tap-highlight-color: transparent;
 }
 .storefront-theme ::selection {
-  background: #fde89c;
-  color: #1e1b2e;
+  background: #CDB79A;
+  color: #241c14;
 }
 .storefront-theme img {
   display: block;
 }
 .storefront-theme button:focus-visible,
 .storefront-theme a:focus-visible,
-.storefront-theme input:focus-visible {
-  outline: 3px solid rgba(135, 101, 182, 0.35);
+.storefront-theme input:focus-visible,
+.storefront-theme textarea:focus-visible {
+  outline: 3px solid rgba(110, 83, 50, 0.4);
   outline-offset: 3px;
 }
