@@ -6,6 +6,8 @@ import { formatCurrency } from '../../utils/formatters';
 import { StoreHeader } from '../../components/storefront/StoreHeader';
 import { StoreFooter } from '../../components/storefront/StoreFooter';
 import { StoreProductImage } from '../../components/storefront/StoreProductImage';
+import { StoreProductCard } from '../../components/storefront/StoreProductCard';
+import { StoreProductModal } from '../../components/storefront/StoreProductModal';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -76,9 +78,9 @@ export const StorePage: React.FC = () => {
             setAllProducts([item]);
           }
         } else {
-          const res = await productService.list({ status: 'active', limit: 100 });
-          if (isMounted && res.products && res.products.length > 0) {
-            setAllProducts(res.products);
+          const { regularProducts } = await productService.listPublicSplit();
+          if (isMounted) {
+            setAllProducts(regularProducts);
           }
         }
       } catch (err) {
@@ -189,19 +191,39 @@ export const StorePage: React.FC = () => {
 
       <main className="overflow-x-hidden">
         {/* HERO SECTION ("✦ MENOS PROCURA, MAIS DESCOBERTAS") */}
-        <section className="relative overflow-hidden bg-dot-pattern pt-8 pb-10 sm:pt-14 sm:pb-16 text-center">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-black tracking-wider sm:tracking-widest text-[#241c14] uppercase mb-3 sm:mb-4 bg-white/90 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-[#cfbe9f] shadow-xs">
+        <section className="relative overflow-hidden bg-[#dff1ff] pt-8 pb-10 sm:pt-14 sm:pb-16 text-center">
+          {/* Imagem de fundo da página inicial + pontinhos sutis */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          >
+            <img
+              src="/fundohome.jpg"
+              alt=""
+              className="w-full h-full object-cover object-center select-none"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  'radial-gradient(rgba(255, 255, 255, 0.25) 1.2px, transparent 1.2px)',
+                backgroundSize: '16px 16px',
+              }}
+            />
+          </div>
+
+          <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-black tracking-wider sm:tracking-widest text-[#1e192c] uppercase mb-3 sm:mb-4 bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white shadow-xs">
               <span className="text-[#d89725] text-xs sm:text-sm">✦</span>
               <span>MENOS PROCURA, MAIS DESCOBERTAS</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-[#1e192c] tracking-tight leading-[1.18] max-w-2xl mx-auto px-2 break-words">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-[#1e192c] tracking-tight leading-[1.18] max-w-2xl mx-auto px-2 break-words [text-shadow:0_2px_16px_rgba(255,255,255,1),0_0_28px_rgba(255,255,255,0.95)]">
               As imagens da tarefinha, em um{' '}
               <span className="highlight-yellow">só lugar.</span>
             </h1>
 
-            <p className="mt-3.5 max-w-md sm:max-w-lg mx-auto text-xs sm:text-sm text-[#4d4033] leading-relaxed font-medium px-2">
+            <p className="mt-3.5 max-w-md sm:max-w-lg mx-auto text-xs sm:text-sm text-[#1e192c] leading-relaxed font-semibold px-4 py-2 rounded-2xl bg-white/90 backdrop-blur-xs shadow-xs">
               Um mundo de imagens para recortar, colar e aprender juntinhos. Escolha o tema, imprima e deixe a imaginação brincar.
             </p>
 
@@ -219,20 +241,20 @@ export const StorePage: React.FC = () => {
 
               <button
                 onClick={() => openPreview(0)}
-                className="w-full sm:w-auto rounded-2xl bg-white hover:bg-[#f8f5f0] border border-[#d2c0a4] text-[#241c14] font-black text-xs sm:text-sm px-5 py-3.5 flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="w-full sm:w-auto rounded-2xl bg-white hover:bg-slate-50 border border-white text-[#1e192c] font-black text-xs sm:text-sm px-5 py-3.5 flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
               >
                 <span>Espiar por dentro</span>
                 <BookOpen className="w-4 h-4 text-[#5c4f74] shrink-0" />
               </button>
             </div>
 
-            <div className="mt-4 flex items-center justify-center gap-3 text-[11px] sm:text-xs text-[#524436] font-bold">
+            <div className="mt-4 inline-flex items-center justify-center gap-3 text-[11px] sm:text-xs text-[#1e192c] font-bold bg-white/90 backdrop-blur-xs px-4 py-1.5 rounded-full shadow-xs">
               <span className="flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-[#735d46]" /> PDF digital
+                <Download className="w-3.5 h-3.5 text-[#5c4f74]" /> PDF digital
               </span>
               <span>·</span>
               <span className="flex items-center gap-1.5">
-                <Printer className="w-3.5 h-3.5 text-[#735d46]" /> Para imprimir em casa
+                <Printer className="w-3.5 h-3.5 text-[#5c4f74]" /> Para imprimir em casa
               </span>
             </div>
 
@@ -241,7 +263,7 @@ export const StorePage: React.FC = () => {
               <div className="mt-7 max-w-sm sm:max-w-md mx-auto relative group">
                 <div
                   onClick={() => openProductModal(latestProduct)}
-                  className="cursor-pointer transition-all duration-300 group-hover:scale-[1.01] text-left rounded-3xl border border-[#cebfa8] bg-white p-3.5 sm:p-4 shadow-soft hover:shadow-xl"
+                  className="cursor-pointer transition-all duration-300 group-hover:scale-[1.01] text-left rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-soft hover:shadow-xl"
                   title="Clique para ver detalhes e comprar este material"
                 >
                   <div className="relative rounded-2xl overflow-hidden shadow-xs bg-[#f4effa]">
@@ -286,29 +308,29 @@ export const StorePage: React.FC = () => {
               </div>
             )}
 
-            {/* Três Indicadores no Hero - em cápsula branca ou com visual limpo */}
-            <div className="mt-8 pt-6 border-t border-[#cebea4] max-w-xl mx-auto grid grid-cols-3 divide-x divide-[#cebea4] text-center">
+            {/* Três Indicadores no Hero - em cápsula branca limpa sobre o fundo vivo */}
+            <div className="mt-8 bg-white/90 backdrop-blur-xs rounded-2xl p-3 sm:p-4 shadow-xs max-w-xl mx-auto grid grid-cols-3 divide-x divide-slate-200/80 text-center">
               <div className="px-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-white shadow-2xs text-[#4A3B2C] flex items-center justify-center mx-auto mb-1.5">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-[#f5f3ff] text-[#1e192c] flex items-center justify-center mx-auto mb-1.5">
                   <Download className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-[#241c14] block leading-tight">
+                <span className="text-[10px] sm:text-xs font-bold text-[#1e192c] block leading-tight">
                   Material em PDF
                 </span>
               </div>
               <div className="px-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-white shadow-2xs text-[#4A3B2C] flex items-center justify-center mx-auto mb-1.5">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-[#f5f3ff] text-[#1e192c] flex items-center justify-center mx-auto mb-1.5">
                   <Printer className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-[#241c14] block leading-tight">
+                <span className="text-[10px] sm:text-xs font-bold text-[#1e192c] block leading-tight">
                   Imprima só o que precisar
                 </span>
               </div>
               <div className="px-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-white shadow-2xs text-[#C45E6D] flex items-center justify-center mx-auto mb-1.5">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-[#fff1f2] text-[#C45E6D] flex items-center justify-center mx-auto mb-1.5">
                   <Heart className="w-4 h-4 sm:w-5 sm:h-5 fill-[#C45E6D]/20" />
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-[#241c14] block leading-tight">
+                <span className="text-[10px] sm:text-xs font-bold text-[#1e192c] block leading-tight">
                   Para descobrir em família
                 </span>
               </div>
@@ -520,74 +542,13 @@ export const StorePage: React.FC = () => {
             </div>
 
             {allProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {allProducts.map((prod) => (
-                  <div
+                  <StoreProductCard
                     key={prod.id}
-                    className="rounded-[1.75rem] border border-[#cebfa8] bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group"
-                  >
-                    <div>
-                      <div
-                        onClick={() => openProductModal(prod)}
-                        className="relative cursor-pointer overflow-hidden aspect-[4/3] bg-[#f5effa]"
-                      >
-                        <div className="absolute top-3 left-3 bg-white/95 rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1 z-10">
-                          <BookOpen className="w-3 h-3 text-[#7859a8]" />
-                          <span>PDF PARA IMPRIMIR</span>
-                        </div>
-
-                        <StoreProductImage
-                          src={prod.thumbnail_url}
-                          alt={prod.name}
-                          aspectRatio="aspect-[4/3]"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
-
-                      <div className="p-5">
-                        <span className="text-xs font-bold text-[#6f6481] block">
-                          {prod.category_name || 'Recortar e colar'}
-                        </span>
-
-                        <h3
-                          onClick={() => openProductModal(prod)}
-                          className="font-black text-lg sm:text-xl text-[#1e192c] tracking-tight mt-1.5 cursor-pointer hover:text-[#8C6D46] transition-colors break-words line-clamp-2"
-                        >
-                          {prod.name}
-                        </h3>
-
-                        {prod.description && (
-                          <p className="text-xs text-[#5d546f] leading-relaxed mt-2 line-clamp-2">
-                            {prod.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-5 pt-0">
-                      <div className="pt-3.5 border-t border-[#eee7f4] flex items-center justify-between gap-3">
-                        <div>
-                          <span className="block text-[10px] font-medium text-[#938a9e]">
-                            Arquivo digital
-                          </span>
-                          <strong className="block font-black text-xl text-[#1e182b] leading-tight">
-                            {formatCurrency(prod.price)}
-                          </strong>
-                          <span className="block text-[9px] text-[#9d94a9]">
-                            Produto digital. Sem entrega física.
-                          </span>
-                        </div>
-
-                        <button
-                          onClick={() => openProductModal(prod)}
-                          className="rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-extrabold text-xs px-4 py-2.5 shadow-xs hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-                        >
-                          <span>Conhecer</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                    product={prod}
+                    onSelect={openProductModal}
+                  />
                 ))}
               </div>
             ) : (
@@ -770,9 +731,9 @@ export const StorePage: React.FC = () => {
 
                 <div className="mt-3">
                   <a
-                    href="https://instagram.com"
+                    href="https://www.instagram.com/meumundoderecortes?lqvp=NWdpOTBsN29mcXhq&utm_source=qr"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-xs font-bold text-[#6a4f9b] hover:text-[#523681] transition-colors"
                   >
                     <Instagram className="w-4 h-4" />
@@ -898,64 +859,12 @@ export const StorePage: React.FC = () => {
       )}
 
       {/* COMPONENTE DE COMPRA: MODAL DE DETALHES COM BOTÃO DE COMPRA - Fundo Branco Limpo */}
-      {productModalOpen && selectedProductModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-sm sm:max-w-md w-full p-5 sm:p-6 relative shadow-2xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150">
-            <button
-              onClick={() => setProductModalOpen(false)}
-              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#f4effa] text-[#55466f] flex items-center justify-center hover:bg-[#ede5f7] transition-colors cursor-pointer z-10"
-              aria-label="Fechar detalhes"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="rounded-2xl overflow-hidden bg-[#f5effa] border border-[#ede5f8] aspect-[4/3] flex items-center justify-center">
-              <StoreProductImage
-                src={selectedProductModal.thumbnail_url}
-                alt={selectedProductModal.name}
-                aspectRatio="aspect-[4/3]"
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            <div className="mt-4">
-              <span className="text-[10px] sm:text-[11px] font-bold text-[#746b85] uppercase tracking-wider block">
-                {selectedProductModal.category_name
-                  ? `${selectedProductModal.category_name} · PDF DIGITAL`
-                  : 'PDF DIGITAL PARA IMPRIMIR'}
-              </span>
-              <h3 className="font-black text-xl sm:text-2xl text-[#1e192c] tracking-tight mt-1 break-words">
-                {selectedProductModal.name}
-              </h3>
-
-              {selectedProductModal.description && (
-                <p className="text-xs text-[#5f5670] leading-relaxed mt-2.5">
-                  {selectedProductModal.description}
-                </p>
-              )}
-
-              <div className="mt-5 pt-4 border-t border-[#f0ebf5] flex items-center justify-between gap-4">
-                <div>
-                  <span className="block text-[10px] text-[#9a91a6] font-medium">
-                    Valor único
-                  </span>
-                  <strong className="font-black text-2xl text-[#1e182b]">
-                    {formatCurrency(selectedProductModal.price)}
-                  </strong>
-                </div>
-
-                <button
-                  onClick={() => handleBuy(selectedProductModal)}
-                  className="rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-black text-xs sm:text-sm px-6 py-3.5 shadow-sm transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                >
-                  <span>Comprar agora</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <StoreProductModal
+        product={selectedProductModal}
+        isOpen={productModalOpen}
+        onClose={() => setProductModalOpen(false)}
+        onBuy={(product) => handleBuy(product)}
+      />
 
       {/* Rodapé Branco */}
       <StoreFooter />

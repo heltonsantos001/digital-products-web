@@ -1,5 +1,7 @@
 import { api } from './api';
+import { categoryService } from './category.service';
 import { ApiResponse, Product, ProductFile } from '../types';
+import { getEnglishCategoryIds, isEnglishProduct } from '../utils/formatters';
 
 export interface ProductQueryParams {
   page?: number;
@@ -75,5 +77,40 @@ export const productService = {
   async getFiles(id: number): Promise<ProductFile[]> {
     const response = await api.get<ApiResponse<ProductFile[]>>(`/products/${id}/files`);
     return response.data.data;
+  },
+
+  /**
+   * Fetches active storefront products and separates exclusive English-category
+   * items from regular catalog items so each route displays only its own products.
+   */
+  async listPublicSplit(): Promise<{ regularProducts: Product[]; englishProducts: Product[] }> {
+    const [productsResult, categoriesResult] = await Promise.allSettled([
+      productService.list({ status: 'active', limit: 100 }),
+      categoryService.list(),
+    ]);
+
+    if (productsResult.status === 'rejected') {
+      throw productsResult.reason;
+    }
+
+    const products = productsResult.value.products || [];
+    const categories =
+      categoriesResult.status === 'fulfilled' && Array.isArray(categoriesResult.value)
+        ? categoriesResult.value
+        : [];
+
+    const englishCategoryIds = getEnglishCategoryIds(categories);
+    const regularProducts: Product[] = [];
+    const englishProducts: Product[] = [];
+
+    for (const product of products) {
+      if (isEnglishProduct(product, englishCategoryIds)) {
+        englishProducts.push(product);
+      } else {
+        regularProducts.push(product);
+      }
+    }
+
+    return { regularProducts, englishProducts };
   },
 };

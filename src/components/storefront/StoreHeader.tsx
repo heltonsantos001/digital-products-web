@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, X, Scissors } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Scissors, Home } from 'lucide-react';
 
 interface StoreHeaderProps {
   onBuyClick?: () => void;
@@ -8,6 +8,8 @@ interface StoreHeaderProps {
 
 export const StoreHeader: React.FC<StoreHeaderProps> = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const isEnglishRoute = location.pathname.startsWith('/ingles');
 
   const scrollTo = (id: string) => {
     setMobileMenuOpen(false);
@@ -55,41 +57,91 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
           </Link>
 
           {/* Navegação Desktop */}
-          <nav className="hidden md:flex items-center gap-7">
-            <button
-              onClick={() => scrollTo('materiais')}
-              className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
-            >
-              Buscar descoberta
-            </button>
-            <button
-              onClick={() => scrollTo('todos-os-produtos')}
-              className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
-            >
-              Todos os materiais
-            </button>
-            <button
-              onClick={() => scrollTo('por-dentro')}
-              className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
-            >
-              Por dentro do PDF
-            </button>
-            <button
-              onClick={() => scrollTo('como-funciona')}
-              className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
-            >
-              Como funciona
-            </button>
-            <button
-              onClick={() => scrollTo('contato-rodape')}
-              className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
-            >
-              Fale Conosco
-            </button>
+          <nav className="hidden md:flex items-center gap-6 lg:gap-7">
+            {isEnglishRoute ? (
+              <>
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1.5 text-xs font-black text-[#1e192c] bg-[#f5effa] hover:bg-[#e9ddf7] border border-[#decfe8] px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap"
+                >
+                  <Home className="w-3.5 h-3.5 text-[#5c4f74]" />
+                  <span>Home</span>
+                </Link>
+                <button
+                  onClick={() => scrollTo('todos-os-produtos')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Materiais em Inglês
+                </button>
+                <button
+                  onClick={() => scrollTo('contato-rodape')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Fale Conosco
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/ingles"
+                  className="inline-flex items-center text-xs font-black text-[#1e192c] bg-[#f5effa] hover:bg-[#e9ddf7] border border-[#decfe8] px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap"
+                >
+                  <span>Categoria Inglês</span>
+                </Link>
+                <button
+                  onClick={() => scrollTo('materiais')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Buscar descoberta
+                </button>
+                <button
+                  onClick={() => scrollTo('todos-os-produtos')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Todos os materiais
+                </button>
+                <button
+                  onClick={() => scrollTo('por-dentro')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Por dentro do PDF
+                </button>
+                <button
+                  onClick={() => scrollTo('como-funciona')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Como funciona
+                </button>
+                <button
+                  onClick={() => scrollTo('contato-rodape')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Fale Conosco
+                </button>
+              </>
+            )}
           </nav>
 
-          {/* Botão de Menu Mobile */}
-          <div className="flex md:hidden items-center shrink-0">
+          {/* Ação rápida + Botão de Menu Mobile */}
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            {isEnglishRoute ? (
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-1 text-[11px] font-black text-[#1e192c] bg-[#f5effa] hover:bg-[#e9ddf7] border border-[#decfe8] px-3 py-2 rounded-2xl transition-colors whitespace-nowrap"
+              >
+                <Home className="w-3.5 h-3.5 text-[#5c4f74]" />
+                <span>Home</span>
+              </Link>
+            ) : (
+              <Link
+                to="/ingles"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center text-[11px] font-black text-[#1e192c] bg-[#f5effa] hover:bg-[#e9ddf7] border border-[#decfe8] px-2.5 py-2 rounded-2xl transition-colors whitespace-nowrap"
+              >
+                <span>Categoria Inglês</span>
+              </Link>
+            )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="w-10 h-10 rounded-2xl bg-[#F6F2EC] text-[#4A3B2C] flex items-center justify-center hover:bg-[#EAE3D9] transition-colors cursor-pointer"
@@ -104,41 +156,78 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
         {mobileMenuOpen && (
           <div className="md:hidden bg-white border-t border-[#E8DFD3] px-5 py-4 shadow-xl animate-in slide-in-from-top-2 duration-150">
             <div className="flex flex-col space-y-3">
-              <button
-                onClick={() => scrollTo('materiais')}
-                className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
-              >
-                <span>Buscar descoberta</span>
-                <span className="text-xs text-[#8C6D46]">Buscar</span>
-              </button>
-              <button
-                onClick={() => scrollTo('todos-os-produtos')}
-                className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
-              >
-                <span>Todos os materiais</span>
-                <span className="text-xs text-[#8C6D46]">Catálogo</span>
-              </button>
-              <button
-                onClick={() => scrollTo('por-dentro')}
-                className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
-              >
-                <span>Por dentro do PDF</span>
-                <span className="text-xs text-[#8C6D46]">Espiar</span>
-              </button>
-              <button
-                onClick={() => scrollTo('como-funciona')}
-                className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
-              >
-                <span>Como funciona</span>
-                <span className="text-xs text-[#8C6D46]">Passo a passo</span>
-              </button>
-              <button
-                onClick={() => scrollTo('contato-rodape')}
-                className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
-              >
-                <span>Fale Conosco</span>
-                <span className="text-xs text-[#8C6D46]">Contato</span>
-              </button>
+              {isEnglishRoute ? (
+                <>
+                  <Link
+                    to="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Home</span>
+                    <span className="text-xs text-[#8C6D46]">Página inicial</span>
+                  </Link>
+                  <button
+                    onClick={() => scrollTo('todos-os-produtos')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Materiais em Inglês</span>
+                    <span className="text-xs text-[#8C6D46]">Catálogo</span>
+                  </button>
+                  <button
+                    onClick={() => scrollTo('contato-rodape')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Fale Conosco</span>
+                    <span className="text-xs text-[#8C6D46]">Contato</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/ingles"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Categoria Inglês</span>
+                    <span className="text-xs text-[#8C6D46]">Exclusivo</span>
+                  </Link>
+                  <button
+                    onClick={() => scrollTo('materiais')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Buscar descoberta</span>
+                    <span className="text-xs text-[#8C6D46]">Buscar</span>
+                  </button>
+                  <button
+                    onClick={() => scrollTo('todos-os-produtos')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Todos os materiais</span>
+                    <span className="text-xs text-[#8C6D46]">Catálogo</span>
+                  </button>
+                  <button
+                    onClick={() => scrollTo('por-dentro')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Por dentro do PDF</span>
+                    <span className="text-xs text-[#8C6D46]">Espiar</span>
+                  </button>
+                  <button
+                    onClick={() => scrollTo('como-funciona')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Como funciona</span>
+                    <span className="text-xs text-[#8C6D46]">Passo a passo</span>
+                  </button>
+                  <button
+                    onClick={() => scrollTo('contato-rodape')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Fale Conosco</span>
+                    <span className="text-xs text-[#8C6D46]">Contato</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}

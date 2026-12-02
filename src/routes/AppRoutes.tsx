@@ -11,6 +11,7 @@ import { PermissionGuard } from './guards/PermissionGuard';
 
 // Storefront Pages
 import { StorePage } from '../pages/storefront/StorePage';
+import { EnglishPage } from '../pages/storefront/EnglishPage';
 import { CheckoutPage } from '../pages/checkout/CheckoutPage';
 import { PaymentPage } from '../pages/payment/PaymentPage';
 import { CustomerDownloadPage } from '../pages/download/CustomerDownloadPage';
@@ -37,6 +38,7 @@ export const AppRoutes: React.FC = () => {
       {/* Public Storefront Routes */}
       <Route element={<StoreLayout />}>
         <Route path="/" element={<StorePage />} />
+        <Route path="/ingles" element={<EnglishPage />} />
         <Route path="/produto/:slug" element={<StorePage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/pagamento/:uuid" element={<PaymentPage />} />

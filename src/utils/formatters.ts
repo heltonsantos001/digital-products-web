@@ -1,4 +1,38 @@
-import { ProductVisualMeta } from '../types';
+import { Product, ProductCategory, ProductVisualMeta } from '../types';
+
+export function normalizeText(value?: string | null): string {
+  if (!value) return '';
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export function isEnglishCategoryName(categoryName?: string | null): boolean {
+  const normalized = normalizeText(categoryName);
+  return normalized === 'ingles' || normalized.includes('ingles');
+}
+
+export function getEnglishCategoryIds(categories: ProductCategory[]): Set<number> {
+  const ids = new Set<number>();
+  for (const cat of categories) {
+    if (isEnglishCategoryName(cat.name) || isEnglishCategoryName(cat.slug)) {
+      ids.add(cat.id);
+    }
+  }
+  return ids;
+}
+
+export function isEnglishProduct(
+  product: Pick<Product, 'category_id' | 'category_name'>,
+  englishCategoryIds?: Set<number>
+): boolean {
+  if (englishCategoryIds && englishCategoryIds.has(product.category_id)) {
+    return true;
+  }
+  return isEnglishCategoryName(product.category_name);
+}
 
 export function formatCurrency(value: number, currency: string = 'BRL'): string {
   try {

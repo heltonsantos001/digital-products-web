@@ -193,9 +193,9 @@ export const StoreFooter: React.FC = () => {
             {/* Links Rápidos - Coluna 2 */}
             <div className="md:col-span-4 space-y-2.5">
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/meumundoderecortes?lqvp=NWdpOTBsN29mcXhq&utm_source=qr"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#5c536c] hover:text-[#8C6D46] transition-colors"
               >
                 Instagram <ArrowUpRight className="w-3.5 h-3.5" />
