@@ -34,15 +34,14 @@ export const productService = {
   },
 
   async create(formData: FormData): Promise<Product> {
-    const response = await api.post<ApiResponse<Product>>('/products', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await api.post<ApiResponse<Product>>('/products', formData);
     return response.data.data;
   },
 
-  async update(id: number, data: Partial<Product>): Promise<Product> {
+  async update(
+    id: number,
+    data: Partial<Product> | FormData | Record<string, unknown>
+  ): Promise<Product> {
     const response = await api.put<ApiResponse<Product>>(`/products/${id}`, data);
     return response.data.data;
   },
@@ -51,22 +50,14 @@ export const productService = {
     const formData = new FormData();
     formData.append('image', file);
 
-    const response = await api.post<ApiResponse<Product>>(`/products/${id}/image`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await api.post<ApiResponse<Product>>(`/products/${id}/image`, formData);
 
     return response.data.data;
   },
   async uploadFile(id: number, file: File): Promise<ProductFile> {
     const formData = new FormData();
     formData.append('file', file);
-    const response = await api.post<ApiResponse<ProductFile>>(`/products/${id}/file`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await api.post<ApiResponse<ProductFile>>(`/products/${id}/file`, formData);
     return response.data.data;
   },
 

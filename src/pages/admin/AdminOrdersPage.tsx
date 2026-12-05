@@ -286,12 +286,30 @@ export const AdminOrdersPage: React.FC = () => {
               </h4>
               <div className="space-y-2">
                 {detailOrder.items?.map((item) => (
-                  <div key={item.id} className="p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between text-xs font-semibold">
-                    <div>
-                      <span className="font-extrabold text-brand-navy block">{item.product_name_snapshot}</span>
-                      <span className="text-[10px] text-slate-400">{item.quantity}x unidade(s)</span>
+                  <div key={item.id} className="p-3 bg-white rounded-xl border border-slate-100 space-y-1.5 text-xs font-semibold">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-extrabold text-brand-navy flex items-center gap-1.5">
+                          <span>{item.product_name_snapshot}</span>
+                          {item.item_type === 'kit' && (
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                              KIT
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[10px] text-slate-400">{item.quantity}x unidade(s)</span>
+                      </div>
+                      <span className="font-black text-brand-navy">{formatCurrency(item.subtotal)}</span>
                     </div>
-                    <span className="font-black text-brand-navy">{formatCurrency(item.subtotal)}</span>
+                    {item.kit_products && item.kit_products.length > 0 && (
+                      <ul className="pl-3 pt-1 border-t border-slate-100 space-y-0.5 text-[11px] text-slate-500">
+                        {item.kit_products.map((kp, idx) => (
+                          <li key={idx}>
+                            • {kp.product_name_snapshot || kp.product_name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 ))}
               </div>

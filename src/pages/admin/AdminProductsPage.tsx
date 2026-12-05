@@ -26,10 +26,22 @@ import {
 } from 'lucide-react';
 
 const MIN_PRODUCT_PRICE = 10;
+const MAX_PREVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PREVIEW_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const isValidProductPrice = (price: string): boolean => {
   const value = Number(price);
   return price.trim() !== '' && Number.isFinite(value) && value >= MIN_PRODUCT_PRICE;
+};
+
+const validatePreviewImageFile = (file: File): string | null => {
+  if (!ALLOWED_PREVIEW_IMAGE_TYPES.has(file.type)) {
+    return 'Formato inválido. Use JPG, PNG ou WEBP.';
+  }
+  if (file.size > MAX_PREVIEW_IMAGE_BYTES) {
+    return 'A imagem de prévia deve ter no máximo 5 MB.';
+  }
+  return null;
 };
 
 export const AdminProductsPage: React.FC = () => {
@@ -421,6 +433,84 @@ export const AdminProductsPage: React.FC = () => {
   );
 };
 
+const PreviewImageSlotField: React.FC<{
+  label: string;
+  existingUrl?: string | null;
+  selectedFile: File | null;
+  markedForRemoval?: boolean;
+  onSelectFile: (file: File | null) => void;
+  onToggleRemove?: () => void;
+}> = ({
+  label,
+  existingUrl,
+  selectedFile,
+  markedForRemoval = false,
+  onSelectFile,
+  onToggleRemove,
+}) => {
+  const resolvedExisting = existingUrl ? getProductImageUrl(existingUrl) : undefined;
+
+  return (
+    <div className="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-extrabold text-slate-700">{label}</span>
+        {resolvedExisting && onToggleRemove && !selectedFile && (
+          <button
+            type="button"
+            onClick={onToggleRemove}
+            className={`text-[10px] font-black px-2 py-0.5 rounded-lg transition-colors ${
+              markedForRemoval
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+            }`}
+          >
+            {markedForRemoval ? 'Desfazer remoção' : 'Remover prévia'}
+          </button>
+        )}
+      </div>
+
+      {resolvedExisting && !selectedFile && !markedForRemoval && (
+        <div className="flex items-center gap-2.5">
+          <img
+            src={resolvedExisting}
+            alt={label}
+            className="w-10 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+          />
+          <span className="text-[10px] text-slate-500">
+            Prévia atual cadastrada. Selecione outra para substituir.
+          </span>
+        </div>
+      )}
+
+      {markedForRemoval && !selectedFile && (
+        <p className="text-[10px] text-rose-600 font-bold">
+          Esta prévia será removida ao salvar.
+        </p>
+      )}
+
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => onSelectFile(e.target.files?.[0] || null)}
+        className="w-full px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-white text-[11px]"
+      />
+
+      {selectedFile && (
+        <div className="flex items-center justify-between text-[10px] text-emerald-700 font-bold">
+          <span className="truncate">{selectedFile.name}</span>
+          <button
+            type="button"
+            onClick={() => onSelectFile(null)}
+            className="text-slate-500 hover:text-slate-700 ml-2 shrink-0"
+          >
+            Limpar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const CreateProductModal: React.FC<{
   categories: ProductCategory[];
   onClose: () => void;
@@ -433,11 +523,26 @@ const CreateProductModal: React.FC<{
   const [productType, setProductType] = useState('pdf');
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewImage1, setPreviewImage1] = useState<File | null>(null);
+  const [previewImage2, setPreviewImage2] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const priceIsValid = isValidProductPrice(price);
+
+  const handleSelectPreview = (slot: 1 | 2, selected: File | null) => {
+    if (selected) {
+      const validationError = validatePreviewImageFile(selected);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+    }
+    setError(null);
+    if (slot === 1) setPreviewImage1(selected);
+    else setPreviewImage2(selected);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -460,6 +565,8 @@ const CreateProductModal: React.FC<{
       formData.append('status', status);
 
       if (file) formData.append('file', file);
+      if (previewImage1) formData.append('preview_image_1', previewImage1);
+      if (previewImage2) formData.append('preview_image_2', previewImage2);
 
       const createdProduct = await productService.create(formData);
 
@@ -569,7 +676,7 @@ const CreateProductModal: React.FC<{
           </div>
 
           <div>
-            <label className="block mb-1">Imagem de Apresentação (JPG, PNG ou WEBP)</label>
+            <label className="block mb-1">Imagem de Apresentação / Capa (JPG, PNG ou WEBP)</label>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -579,6 +686,22 @@ const CreateProductModal: React.FC<{
             {imageFile && (
               <p className="mt-1 text-[10px] text-slate-500">{imageFile.name}</p>
             )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="block">Prévias Internas ("Espiar por Dentro" - até 5 MB cada)</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <PreviewImageSlotField
+                label="Prévia 1 (opcional)"
+                selectedFile={previewImage1}
+                onSelectFile={(f) => handleSelectPreview(1, f)}
+              />
+              <PreviewImageSlotField
+                label="Prévia 2 (opcional)"
+                selectedFile={previewImage2}
+                onSelectFile={(f) => handleSelectPreview(2, f)}
+              />
+            </div>
           </div>
 
           <div>
@@ -640,10 +763,43 @@ const EditProductModal: React.FC<{
   const [productType, setProductType] = useState(product.product_type);
   const [status, setStatus] = useState(product.status);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewImage1, setPreviewImage1] = useState<File | null>(null);
+  const [previewImage2, setPreviewImage2] = useState<File | null>(null);
+  const [removePreview1, setRemovePreview1] = useState(false);
+  const [removePreview2, setRemovePreview2] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const priceIsValid = isValidProductPrice(price);
+
+  const handleSelectPreview = (slot: 1 | 2, selected: File | null) => {
+    if (selected) {
+      const validationError = validatePreviewImageFile(selected);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+    }
+    setError(null);
+    if (slot === 1) {
+      setPreviewImage1(selected);
+      if (selected) setRemovePreview1(false);
+    } else {
+      setPreviewImage2(selected);
+      if (selected) setRemovePreview2(false);
+    }
+  };
+
+  const handleToggleRemovePreview = (slot: 1 | 2) => {
+    setError(null);
+    if (slot === 1) {
+      setPreviewImage1(null);
+      setRemovePreview1((prev) => !prev);
+    } else {
+      setPreviewImage2(null);
+      setRemovePreview2((prev) => !prev);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -657,14 +813,42 @@ const EditProductModal: React.FC<{
     setError(null);
 
     try {
-      await productService.update(product.id, {
-        name: name.trim(),
-        description: description.trim(),
-        price: Number(price),
-        category_id: categoryId,
-        product_type: productType as any,
-        status: status as any,
-      });
+      const hasPreviewChanges = Boolean(
+        previewImage1 || previewImage2 || removePreview1 || removePreview2
+      );
+
+      if (hasPreviewChanges) {
+        const formData = new FormData();
+        formData.append('name', name.trim());
+        formData.append('description', description.trim());
+        formData.append('price', String(Number(price)));
+        formData.append('category_id', String(categoryId));
+        formData.append('product_type', productType);
+        formData.append('status', status);
+
+        if (previewImage1) {
+          formData.append('preview_image_1', previewImage1);
+        } else if (removePreview1) {
+          formData.append('remove_preview_image_1', 'true');
+        }
+
+        if (previewImage2) {
+          formData.append('preview_image_2', previewImage2);
+        } else if (removePreview2) {
+          formData.append('remove_preview_image_2', 'true');
+        }
+
+        await productService.update(product.id, formData);
+      } else {
+        await productService.update(product.id, {
+          name: name.trim(),
+          description: description.trim(),
+          price: Number(price),
+          category_id: categoryId,
+          product_type: productType as any,
+          status: status as any,
+        });
+      }
 
       if (imageFile) {
         await productService.uploadImage(product.id, imageFile);
@@ -772,7 +956,7 @@ const EditProductModal: React.FC<{
           </div>
 
           <div>
-            <label className="block mb-1">Imagem de Apresentação (JPG, PNG ou WEBP)</label>
+            <label className="block mb-1">Imagem de Apresentação / Capa (JPG, PNG ou WEBP)</label>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -787,6 +971,28 @@ const EditProductModal: React.FC<{
                 Já existe uma imagem cadastrada. Selecione outra somente se quiser substituí-la.
               </p>
             )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="block">Prévias Internas ("Espiar por Dentro" - até 5 MB cada)</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <PreviewImageSlotField
+                label="Prévia 1"
+                existingUrl={product.preview_image_1}
+                selectedFile={previewImage1}
+                markedForRemoval={removePreview1}
+                onSelectFile={(f) => handleSelectPreview(1, f)}
+                onToggleRemove={() => handleToggleRemovePreview(1)}
+              />
+              <PreviewImageSlotField
+                label="Prévia 2"
+                existingUrl={product.preview_image_2}
+                selectedFile={previewImage2}
+                markedForRemoval={removePreview2}
+                onSelectFile={(f) => handleSelectPreview(2, f)}
+                onToggleRemove={() => handleToggleRemovePreview(2)}
+              />
+            </div>
           </div>
 
           <div>

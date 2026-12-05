@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Scissors, Home } from 'lucide-react';
+import { Menu, X, Scissors, Home, ShoppingBag } from 'lucide-react';
+import { useCart } from '../../contexts/CartContext';
+import { CartDrawer } from './CartDrawer';
 
 interface StoreHeaderProps {
   onBuyClick?: () => void;
@@ -10,6 +12,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const isEnglishRoute = location.pathname.startsWith('/ingles');
+  const { totalQuantity, openDrawer } = useCart();
 
   const scrollTo = (id: string) => {
     setMobileMenuOpen(false);
@@ -101,6 +104,12 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
                   Todos os materiais
                 </button>
                 <button
+                  onClick={() => scrollTo('kits-de-produtos')}
+                  className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
+                >
+                  Kits
+                </button>
+                <button
                   onClick={() => scrollTo('por-dentro')}
                   className="text-xs font-extrabold text-[#5c526f] hover:text-[#8C6D46] transition-colors cursor-pointer"
                 >
@@ -120,10 +129,38 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative inline-flex items-center gap-1.5 text-xs font-black text-white bg-[#1b1d33] hover:bg-[#111322] px-3.5 py-2 rounded-full transition-colors cursor-pointer shadow-xs"
+              aria-label="Abrir carrinho"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#fbc737]" />
+              <span>Carrinho</span>
+              {totalQuantity > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#fbc737] text-[#29200f] text-[10px] font-black">
+                  {totalQuantity}
+                </span>
+              )}
+            </button>
           </nav>
 
           {/* Ação rápida + Botão de Menu Mobile */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative w-10 h-10 rounded-2xl bg-[#1b1d33] text-white flex items-center justify-center cursor-pointer"
+              aria-label="Abrir carrinho"
+            >
+              <ShoppingBag className="w-4 h-4 text-[#fbc737]" />
+              {totalQuantity > 0 && (
+                <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#fbc737] text-[#29200f] text-[10px] font-black">
+                  {totalQuantity}
+                </span>
+              )}
+            </button>
             {isEnglishRoute ? (
               <Link
                 to="/"
@@ -206,6 +243,13 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
                     <span className="text-xs text-[#8C6D46]">Catálogo</span>
                   </button>
                   <button
+                    onClick={() => scrollTo('kits-de-produtos')}
+                    className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
+                  >
+                    <span>Kits de Produtos</span>
+                    <span className="text-xs text-[#8C6D46]">Pacotes</span>
+                  </button>
+                  <button
                     onClick={() => scrollTo('por-dentro')}
                     className="text-left font-bold text-sm text-[#382E25] hover:text-[#8C6D46] py-2 transition-colors flex items-center justify-between"
                   >
@@ -232,6 +276,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = () => {
           </div>
         )}
       </header>
+      <CartDrawer />
     </>
   );
 };

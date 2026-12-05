@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, BookOpen } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ShoppingBag } from 'lucide-react';
 import { Product } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { StoreProductImage } from './StoreProductImage';
@@ -7,6 +7,7 @@ import { StoreProductImage } from './StoreProductImage';
 interface StoreProductCardProps {
   product: Product;
   onSelect: (product: Product) => void;
+  onAddToCart?: (product: Product) => void;
   fallbackCategoryLabel?: string;
 }
 
@@ -16,6 +17,7 @@ interface StoreProductCardProps {
 export const StoreProductCard: React.FC<StoreProductCardProps> = ({
   product,
   onSelect,
+  onAddToCart,
   fallbackCategoryLabel = 'Recortar e colar',
 }) => {
   return (
@@ -23,7 +25,7 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({
       <div>
         <div
           onClick={() => onSelect(product)}
-          className="relative cursor-pointer overflow-hidden aspect-[4/3] bg-[#f5effa]"
+          className="relative cursor-pointer overflow-hidden aspect-[3/4] bg-[#f5effa]"
         >
           <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 bg-white/95 rounded-full px-2 py-0.5 text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1 z-10">
             <BookOpen className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#7859a8] shrink-0" />
@@ -34,7 +36,7 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({
           <StoreProductImage
             src={product.thumbnail_url}
             alt={product.name}
-            aspectRatio="aspect-[4/3]"
+            aspectRatio="aspect-[3/4]"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         </div>
@@ -73,13 +75,30 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({
             </span>
           </div>
 
-          <button
-            onClick={() => onSelect(product)}
-            className="w-full md:w-auto justify-center rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-extrabold text-[11px] sm:text-xs px-3 py-2 shadow-xs hover:shadow-md transition-all flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <span>Conhecer</span>
-            <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-          </button>
+          <div className="flex items-center gap-1.5 w-full md:w-auto">
+            {onAddToCart && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddToCart(product);
+                }}
+                title="Adicionar ao carrinho"
+                aria-label={`Adicionar ${product.name} ao carrinho`}
+                className="rounded-xl border border-[#d2c0a4] bg-white hover:bg-[#FAF8F5] text-[#1e192c] p-2 shadow-xs transition-all flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              onClick={() => onSelect(product)}
+              className="flex-1 md:flex-initial justify-center rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-extrabold text-[11px] sm:text-xs px-3 py-2 shadow-xs hover:shadow-md transition-all flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span>Conhecer</span>
+              <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

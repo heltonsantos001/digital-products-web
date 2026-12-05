@@ -7,9 +7,11 @@ import { StoreHeader } from '../../components/storefront/StoreHeader';
 import { StoreFooter } from '../../components/storefront/StoreFooter';
 import { StoreProductCard } from '../../components/storefront/StoreProductCard';
 import { StoreProductModal } from '../../components/storefront/StoreProductModal';
+import { useCart } from '../../contexts/CartContext';
 
 export const EnglishPage: React.FC = () => {
   const navigate = useNavigate();
+  const { addProduct, openDrawer } = useCart();
 
   const [englishProducts, setEnglishProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +62,12 @@ export const EnglishPage: React.FC = () => {
 
   const handleBuy = (product: Product) => {
     navigate(`/checkout?product_id=${product.id}`);
+  };
+
+  const handleAddToCart = (product: Product) => {
+    addProduct(product, 1);
+    setProductModalOpen(false);
+    openDrawer();
   };
 
   return (
@@ -152,6 +160,7 @@ export const EnglishPage: React.FC = () => {
                     key={prod.id}
                     product={prod}
                     onSelect={openProductModal}
+                    onAddToCart={handleAddToCart}
                     fallbackCategoryLabel="Inglês"
                   />
                 ))}
@@ -198,6 +207,7 @@ export const EnglishPage: React.FC = () => {
         isOpen={productModalOpen}
         onClose={() => setProductModalOpen(false)}
         onBuy={handleBuy}
+        onAddToCart={handleAddToCart}
       />
 
       <StoreFooter />

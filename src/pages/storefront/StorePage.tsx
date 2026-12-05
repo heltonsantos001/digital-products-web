@@ -1,13 +1,21 @@
 ﻿import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { productService } from '../../services/product.service';
-import { Product } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { kitService } from '../../services/kit.service';
+import { useCart } from '../../contexts/CartContext';
+import { Product, ProductKit } from '../../types';
+import {
+  formatCurrency,
+  getProductPreviewSlides,
+  hasProductInsidePreviews,
+} from '../../utils/formatters';
 import { StoreHeader } from '../../components/storefront/StoreHeader';
 import { StoreFooter } from '../../components/storefront/StoreFooter';
 import { StoreProductImage } from '../../components/storefront/StoreProductImage';
 import { StoreProductCard } from '../../components/storefront/StoreProductCard';
 import { StoreProductModal } from '../../components/storefront/StoreProductModal';
+import { StoreKitCard } from '../../components/storefront/StoreKitCard';
+import { StoreKitModal } from '../../components/storefront/StoreKitModal';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -56,55 +64,98 @@ const FAQS = [
 export const StorePage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
+  const { addProduct, addKit, openDrawer } = useCart();
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [allKits, setAllKits] = useState<ProductKit[]>([]);
+  const [kitsLoading, setKitsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState<'all' | 'recortar'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(2);
 
-  // Modais
+  // Modais e carrossel da primeira seção
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
   const [currentPreviewIndex, setCurrentPreviewIndex] = useState(0);
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [selectedProductModal, setSelectedProductModal] = useState<Product | null>(null);
+  const [kitModalOpen, setKitModalOpen] = useState(false);
+  const [selectedKitModal, setSelectedKitModal] = useState<ProductKit | null>(null);
+  const [showcaseIndex, setShowcaseIndex] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
-    const fetchProducts = async () => {
+    setShowcaseIndex(0);
+    const fetchCatalog = async () => {
       try {
         if (slug) {
           const item = await productService.getBySlug(slug);
           if (isMounted) {
             setAllProducts([item]);
+            setAllKits([]);
+            setKitsLoading(false);
           }
         } else {
-          const { regularProducts } = await productService.listPublicSplit();
+          const [productsResult, kitsResult] = await Promise.allSettled([
+            productService.listPublicSplit(),
+            kitService.listPublic({ limit: 50 }),
+          ]);
+
           if (isMounted) {
-            setAllProducts(regularProducts);
+            if (productsResult.status === 'fulfilled') {
+              setAllProducts(productsResult.value.regularProducts);
+            } else {
+              console.warn('Carregamento de produtos:', productsResult.reason);
+            }
+
+            if (kitsResult.status === 'fulfilled') {
+              setAllKits(kitsResult.value.kits);
+            } else {
+              console.warn('Carregamento de kits:', kitsResult.reason);
+            }
+            setKitsLoading(false);
           }
         }
       } catch (err) {
-        console.warn('Carregamento de produtos:', err);
+        console.warn('Carregamento de catálogo:', err);
+        if (isMounted) {
+          setKitsLoading(false);
+        }
       }
     };
-    fetchProducts();
+    fetchCatalog();
     return () => {
       isMounted = false;
     };
   }, [slug]);
 
-  // Produto mais recente independente do campo de busca
-  const latestProduct = useMemo(() => {
-    if (!allProducts || allProducts.length === 0) return null;
+  // Produtos ordenados do mais recente aos demais para rotacionar no card da primeira seção
+  const showcaseProducts = useMemo(() => {
+    if (!allProducts || allProducts.length === 0) return [];
     return [...allProducts].sort((a, b) => {
       const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
       const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
       if (dateB !== dateA) return dateB - dateA;
       return b.id - a.id;
-    })[0];
+    });
   }, [allProducts]);
 
-  // Produtos filtrados pela busca
+  const latestProduct = showcaseProducts[0] ?? null;
+
+  const safeShowcaseIndex =
+    showcaseProducts.length > 0 ? showcaseIndex % showcaseProducts.length : 0;
+  const currentShowcaseProduct = showcaseProducts[safeShowcaseIndex] ?? null;
+
+  // Rotação automática dos produtos a cada 5 segundos
+  useEffect(() => {
+    if (showcaseProducts.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setShowcaseIndex((prev) => (prev + 1) % showcaseProducts.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [showcaseProducts.length, safeShowcaseIndex]);
+
+  // Produtos e Kits filtrados pela busca
   const matchingProducts = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return allProducts.filter((p) => {
@@ -122,36 +173,25 @@ export const StorePage: React.FC = () => {
     });
   }, [allProducts, searchTerm, activeCategory]);
 
-  const previewItems = useMemo(() => {
-    const themes = [
-      { bg: 'bg-[#fff5f6]', border: 'border-[#fde2e6]' },
-      { bg: 'bg-[#f0f8fc]', border: 'border-[#dff0f8]' },
-      { bg: 'bg-[#fef9ec]', border: 'border-[#fbf0d4]' },
-      { bg: 'bg-[#f6f1fc]', border: 'border-[#ede3f8]' },
-    ];
-    const seen = new Set<number>();
-    const items: Array<{
-      product: Product;
-      categoryName: string;
-      themeCardBg: string;
-      themeCardBorder: string;
-    }> = [];
-    for (const prod of allProducts) {
-      const catId = prod.category_id ?? prod.id;
-      if (!seen.has(catId)) {
-        seen.add(catId);
-        const themeIndex = items.length % themes.length;
-        items.push({
-          product: prod,
-          categoryName: prod.category_name || 'Material',
-          themeCardBg: themes[themeIndex].bg,
-          themeCardBorder: themes[themeIndex].border,
-        });
-        if (items.length >= 4) break;
-      }
-    }
-    return items;
+  const matchingKits = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return allKits;
+    return allKits.filter(
+      (k) =>
+        k.name.toLowerCase().includes(term) ||
+        (k.description || '').toLowerCase().includes(term) ||
+        (k.products || []).some((p) => p.name.toLowerCase().includes(term))
+    );
+  }, [allKits, searchTerm]);
+
+  const firstPreviewProduct = useMemo(() => {
+    return allProducts.find((p) => hasProductInsidePreviews(p)) || allProducts[0] || null;
   }, [allProducts]);
+
+  const previewSlides = useMemo(
+    () => getProductPreviewSlides(previewProduct),
+    [previewProduct]
+  );
 
   const handleBuy = (targetProduct?: Product | null) => {
     const p = targetProduct || selectedProductModal || latestProduct;
@@ -162,28 +202,57 @@ export const StorePage: React.FC = () => {
     }
   };
 
+  const handleAddProductToCart = (product: Product) => {
+    addProduct(product, 1);
+    setProductModalOpen(false);
+    openDrawer();
+  };
+
+  const openKitModal = (kit: ProductKit | null) => {
+    if (!kit) return;
+    setSelectedKitModal(kit);
+    setKitModalOpen(true);
+  };
+
+  const handleAddKitToCart = (kit: ProductKit) => {
+    addKit(kit, 1);
+    setKitModalOpen(false);
+    openDrawer();
+  };
+
+  const handleBuyKit = (kit: ProductKit) => {
+    setKitModalOpen(false);
+    navigate(`/checkout?kit_id=${kit.id}`);
+  };
+
   const openProductModal = (p: Product | null) => {
     if (!p) return;
     setSelectedProductModal(p);
     setProductModalOpen(true);
   };
 
-  const openPreview = (index: number) => {
-    setCurrentPreviewIndex(index);
+  const openPreview = (targetProduct: Product | null, initialIndex: number = 0) => {
+    if (!targetProduct) return;
+    setPreviewProduct(targetProduct);
+    setCurrentPreviewIndex(initialIndex);
     setPreviewModalOpen(true);
   };
 
   const nextPreview = () => {
-    setCurrentPreviewIndex((prev) => (prev + 1) % Math.max(previewItems.length, 1));
+    if (previewSlides.length === 0) return;
+    setCurrentPreviewIndex((prev) => (prev + 1) % previewSlides.length);
   };
 
   const prevPreview = () => {
+    if (previewSlides.length === 0) return;
     setCurrentPreviewIndex(
-      (prev) => (prev - 1 + Math.max(previewItems.length, 1)) % Math.max(previewItems.length, 1)
+      (prev) => (prev - 1 + previewSlides.length) % previewSlides.length
     );
   };
 
-  const currentPreviewItem = previewItems[currentPreviewIndex];
+  const safePreviewIndex =
+    previewSlides.length > 0 ? currentPreviewIndex % previewSlides.length : 0;
+  const currentPreviewSlide = previewSlides[safePreviewIndex] ?? null;
 
   return (
     <div className="min-h-screen bg-[#DECBB0] text-[#241c14] storefront-theme selection:bg-[#CDB79A]">
@@ -240,7 +309,7 @@ export const StorePage: React.FC = () => {
               </button>
 
               <button
-                onClick={() => openPreview(0)}
+                onClick={() => openPreview(firstPreviewProduct, 0)}
                 className="w-full sm:w-auto rounded-2xl bg-white hover:bg-slate-50 border border-white text-[#1e192c] font-black text-xs sm:text-sm px-5 py-3.5 flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
               >
                 <span>Espiar por dentro</span>
@@ -258,51 +327,99 @@ export const StorePage: React.FC = () => {
               </span>
             </div>
 
-            {/* Showcase do Produto Mais Recente - Card branco limpo */}
-            {latestProduct && (
+            {/* Showcase rotativo dos produtos do site (troca a cada 5 segundos) - Card branco limpo */}
+            {currentShowcaseProduct && (
               <div className="mt-7 max-w-sm sm:max-w-md mx-auto relative group">
                 <div
-                  onClick={() => openProductModal(latestProduct)}
+                  onClick={() => openProductModal(currentShowcaseProduct)}
                   className="cursor-pointer transition-all duration-300 group-hover:scale-[1.01] text-left rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-soft hover:shadow-xl"
                   title="Clique para ver detalhes e comprar este material"
                 >
-                  <div className="relative rounded-2xl overflow-hidden shadow-xs bg-[#f4effa]">
-                    <StoreProductImage
-                      src={latestProduct.thumbnail_url}
-                      alt={latestProduct.name}
-                      aspectRatio="aspect-[4/3] sm:aspect-[16/10]"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs rounded-full px-2.5 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1.5 z-10 border border-[#eee7f4]">
-                      <Sparkles className="w-3 h-3 text-[#e29e24]" />
-                      <span>NOVIDADE · MAIS RECENTE</span>
-                    </div>
-                  </div>
+                  <div key={currentShowcaseProduct.id} className="animate-showcase-enter">
+                    <div className="relative rounded-2xl overflow-hidden shadow-xs bg-[#f4effa]">
+                      <StoreProductImage
+                        src={currentShowcaseProduct.thumbnail_url}
+                        alt={currentShowcaseProduct.name}
+                        aspectRatio="aspect-[4/3] sm:aspect-[16/10]"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs rounded-full px-2.5 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1.5 z-10 border border-[#eee7f4]">
+                        <Sparkles className="w-3 h-3 text-[#e29e24]" />
+                        <span>
+                          {safeShowcaseIndex === 0
+                            ? 'NOVIDADE · MAIS RECENTE'
+                            : 'MATERIAL EM DESTAQUE'}
+                        </span>
+                      </div>
 
-                  <div className="mt-3.5 px-1 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold text-[#8670a3] uppercase tracking-wider block">
-                        {latestProduct.category_name || 'Material em PDF'}
-                      </span>
-                      <h3 className="font-black text-sm sm:text-base text-[#1e192c] leading-tight truncate">
-                        {latestProduct.name}
-                      </h3>
-                      <span className="text-xs sm:text-sm font-black text-[#2e263d] block mt-0.5">
-                        {formatCurrency(latestProduct.price)}
-                      </span>
+                      {showcaseProducts.length > 1 && (
+                        <>
+                          <div className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-xs rounded-full px-2.5 py-1 text-[9px] sm:text-[10px] font-black text-[#352d43] shadow-xs z-10 border border-[#eee7f4]">
+                            {safeShowcaseIndex + 1} / {showcaseProducts.length}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowcaseIndex(
+                                (prev) =>
+                                  (prev - 1 + showcaseProducts.length) % showcaseProducts.length
+                              );
+                            }}
+                            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#1e192c] shadow-sm flex items-center justify-center transition-all z-10 cursor-pointer"
+                            aria-label="Produto anterior"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowcaseIndex((prev) => (prev + 1) % showcaseProducts.length);
+                            }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#1e192c] shadow-sm flex items-center justify-center transition-all z-10 cursor-pointer"
+                            aria-label="Próximo produto"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+
+                          <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/10 z-10">
+                            <div
+                              key={safeShowcaseIndex}
+                              className="h-full bg-[#fbc737] animate-showcase-progress"
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openProductModal(latestProduct);
-                      }}
-                      className="shrink-0 rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-extrabold text-xs px-3.5 py-2.5 flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                    >
-                      <span>Comprar</span>
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="mt-3.5 px-1 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold text-[#8670a3] uppercase tracking-wider block">
+                          {currentShowcaseProduct.category_name || 'Material em PDF'}
+                        </span>
+                        <h3 className="font-black text-sm sm:text-base text-[#1e192c] leading-tight truncate">
+                          {currentShowcaseProduct.name}
+                        </h3>
+                        <span className="text-xs sm:text-sm font-black text-[#2e263d] block mt-0.5">
+                          {formatCurrency(currentShowcaseProduct.price)}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openProductModal(currentShowcaseProduct);
+                        }}
+                        className="shrink-0 rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-extrabold text-xs px-3.5 py-2.5 flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                      >
+                        <span>Comprar</span>
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -404,14 +521,33 @@ export const StorePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Resultados da Busca: Mostra TODOS os materiais que contêm o termo pesquisado */}
+            {/* Resultados da Busca: Mostra materiais e kits que contêm o termo pesquisado */}
             {searchTerm.trim() !== '' ? (
               <div className="mt-8">
                 <div className="mb-4 flex items-center justify-between">
                   <span className="text-xs font-bold text-[#4d4033]">
-                    Encontrado(s) {matchingProducts.length} material(is) para "{searchTerm}"
+                    Encontrado(s) {matchingProducts.length} material(is) e {matchingKits.length} kit(s) para "{searchTerm}"
                   </span>
                 </div>
+
+                {matchingKits.length > 0 && (
+                  <div className="mb-8">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-[#644f38] mb-3">
+                      Kits de Produtos ({matchingKits.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                      {matchingKits.map((kit) => (
+                        <StoreKitCard
+                          key={`search-kit-${kit.id}`}
+                          kit={kit}
+                          onSelect={openKitModal}
+                          onAddToCart={handleAddKitToCart}
+                          onBuyNow={handleBuyKit}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {matchingProducts.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
@@ -484,7 +620,7 @@ export const StorePage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                ) : (
+                ) : matchingKits.length === 0 ? (
                   <div className="py-12 px-4 rounded-3xl bg-white border border-[#cebfa8] text-center max-w-md mx-auto shadow-xs">
                     <Search className="w-8 h-8 text-[#caa885] mx-auto mb-2" />
                     <h3 className="font-black text-base text-[#2f273b]">
@@ -494,7 +630,7 @@ export const StorePage: React.FC = () => {
                       Não encontramos materiais com o termo "{searchTerm}". Tente outro nome ou veja nossa coleção completa logo abaixo.
                     </p>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : (
               /* Quando NÃO há pesquisa ativa: Card branco limpo de descoberta */
@@ -548,6 +684,7 @@ export const StorePage: React.FC = () => {
                     key={prod.id}
                     product={prod}
                     onSelect={openProductModal}
+                    onAddToCart={handleAddProductToCart}
                   />
                 ))}
               </div>
@@ -559,72 +696,129 @@ export const StorePage: React.FC = () => {
           </div>
         </section>
 
-        {/* SEÇÃO DE CATEGORIAS / PRÉVIAS ("PODE ESPIAR") - Tom 4: Latte Claro Suave */}
+        {/* SEÇÃO: KITS DE PRODUTOS */}
+        {!slug && (kitsLoading || allKits.length > 0) && (
+          <section id="kits-de-produtos" className="py-12 sm:py-16 bg-[#EFE5D8] border-t border-[#c6b49c]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6">
+              <div className="text-left max-w-2xl mb-8">
+                <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#8C6D46] bg-white/90 px-3 py-1 rounded-full border border-[#d4b062]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#e29e24]" />
+                  <span>KITS ESPECIAIS · MAIS ECONOMIA</span>
+                </div>
+                <h2 className="text-2xl sm:text-4xl font-black text-[#1e192c] tracking-tight mt-2 break-words">
+                  Kits de Produtos
+                </h2>
+                <p className="text-xs sm:text-sm text-[#4d4033] mt-2 font-medium">
+                  Combine vários materiais digitais em um pacote único com condição especial e receba todos os PDFs por e-mail.
+                </p>
+              </div>
+
+              {kitsLoading ? (
+                <div className="py-10 text-center text-stone-600">
+                  <p className="text-sm font-bold">Carregando kits disponíveis...</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                  {allKits.map((kit) => (
+                    <StoreKitCard
+                      key={kit.id}
+                      kit={kit}
+                      onSelect={openKitModal}
+                      onAddToCart={handleAddKitToCart}
+                      onBuyNow={handleBuyKit}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* SEÇÃO DE PRÉVIAS ("ESPIAR POR DENTRO") - Tom 4: Latte Claro Suave */}
         <section id="por-dentro" className="py-12 sm:py-16 bg-[#D7C4AA] border-t border-[#baa890]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#644f38]">
                   <BookOpen className="w-3.5 h-3.5 text-[#644f38]" />
-                  <span>UM PEDACINHO DO VOLUME 1</span>
+                  <span>ESPIAR POR DENTRO</span>
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-black text-[#1e192c] tracking-tight mt-1.5 leading-tight break-words">
                   Pode espiar.<br className="hidden sm:inline" /> Tem descoberta em cada página.
                 </h2>
                 <p className="text-xs sm:text-sm text-[#4d4033] mt-2 font-medium">
-                  Prévias reais do material para você conhecer antes de escolher.
+                  Clique em qualquer material para visualizar a capa e as prévias internas antes de escolher.
                 </p>
               </div>
 
-              <div>
-                <button
-                  onClick={() => openPreview(0)}
-                  className="font-black text-xs sm:text-sm text-[#241c14] hover:text-[#8C6D46] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <span>Ampliar as páginas</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Cards de prévia brancos com sombras limpas */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-              {previewItems.map((item, idx) => (
-                <div
-                  key={item.product.id}
-                  onClick={() => openPreview(idx)}
-                  className="rounded-2xl sm:rounded-3xl p-3 border border-[#cebfa8] bg-white shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
-                >
-                  <div className="rounded-xl overflow-hidden bg-[#FAF8F5] shadow-xs aspect-[3/4] relative group">
-                    <StoreProductImage
-                      src={item.product.thumbnail_url}
-                      alt={item.product.name}
-                      aspectRatio="aspect-[3/4]"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute top-2 left-2 bg-white/90 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1">
-                      <BookOpen className="w-2.5 h-2.5 text-[#7859a8]" />
-                      <span>PDF</span>
-                    </div>
-                    <div className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-white/90 shadow-xs flex items-center justify-center text-[#55496d]">
-                      <Search className="w-3 h-3" />
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-start justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-black text-xs sm:text-sm text-[#1e192c] leading-tight truncate">
-                        {item.product.name}
-                      </h4>
-                      <p className="text-[10px] sm:text-xs text-[#746b82] mt-0.5 truncate">
-                        {item.categoryName}
-                      </p>
-                    </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#887b9f] shrink-0 mt-0.5" />
-                  </div>
+              {firstPreviewProduct && (
+                <div>
+                  <button
+                    onClick={() => openPreview(firstPreviewProduct, 0)}
+                    className="font-black text-xs sm:text-sm text-[#241c14] hover:text-[#8C6D46] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <span>Ampliar as páginas</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
                 </div>
-              ))}
+              )}
             </div>
+
+            {/* Cards de prévia com todos os produtos (exibindo prévia 1 no card) */}
+            {allProducts.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+                {allProducts.map((prod) => {
+                  const cardPreviewImage =
+                    prod.preview_image_1 || prod.preview_image_2 || prod.thumbnail_url;
+                  const slideCount = getProductPreviewSlides(prod).length;
+
+                  return (
+                    <div
+                      key={prod.id}
+                      onClick={() => openPreview(prod, 0)}
+                      className="rounded-2xl sm:rounded-3xl p-3 border border-[#cebfa8] bg-white shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
+                    >
+                      <div className="rounded-xl overflow-hidden bg-[#FAF8F5] shadow-xs aspect-[3/4] relative group">
+                        <StoreProductImage
+                          src={cardPreviewImage}
+                          alt={prod.name}
+                          aspectRatio="aspect-[3/4]"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-2 left-2 bg-white/90 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#352d43] shadow-xs flex items-center gap-1 z-10">
+                          <BookOpen className="w-2.5 h-2.5 text-[#7859a8]" />
+                          <span>{prod.preview_image_1 || prod.preview_image_2 ? 'Prévia' : 'Capa'}</span>
+                        </div>
+                        {slideCount > 1 && (
+                          <div className="absolute top-2 right-2 bg-white/90 rounded-full px-2 py-0.5 text-[9px] font-black text-[#352d43] shadow-xs z-10">
+                            {slideCount} fotos
+                          </div>
+                        )}
+                        <div className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-white/90 shadow-xs flex items-center justify-center text-[#55496d] z-10">
+                          <Search className="w-3 h-3" />
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-start justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-black text-xs sm:text-sm text-[#1e192c] leading-tight truncate">
+                            {prod.name}
+                          </h4>
+                          <p className="text-[10px] sm:text-xs text-[#746b82] mt-0.5 truncate">
+                            {prod.category_name || 'Material em PDF'}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#887b9f] shrink-0 mt-0.5" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-stone-600">
+                <p className="text-sm font-bold">Carregando prévias dos materiais...</p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -803,13 +997,13 @@ export const StorePage: React.FC = () => {
         </section>
       </main>
 
-      {/* MODAL DE PRÉVIA ("POR DENTRO DO MATERIAL") - Fundo Branco Limpo */}
-      {previewModalOpen && previewItems.length > 0 && (
+      {/* MODAL DE PRÉVIA ("POR DENTRO DO MATERIAL") - Capa > Prévia 1 > Prévia 2 */}
+      {previewModalOpen && previewProduct && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-sm sm:max-w-md w-full p-5 sm:p-6 relative shadow-2xl animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-3xl max-w-sm sm:max-w-md w-full p-5 sm:p-6 relative shadow-2xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-150">
             <button
               onClick={() => setPreviewModalOpen(false)}
-              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#f4effa] text-[#55466f] flex items-center justify-center hover:bg-[#ede5f7] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#f4effa] text-[#55466f] flex items-center justify-center hover:bg-[#ede5f7] transition-colors cursor-pointer z-10"
               aria-label="Fechar prévia"
             >
               <X className="w-5 h-5" />
@@ -817,41 +1011,102 @@ export const StorePage: React.FC = () => {
 
             <div className="pr-10">
               <span className="text-[10px] font-black uppercase tracking-wider text-[#8264ad]">
-                POR DENTRO DO MATERIAL
+                POR DENTRO DO MATERIAL{currentPreviewSlide ? ` · ${currentPreviewSlide.label}` : ''}
               </span>
               <h3 className="text-lg sm:text-xl font-black text-[#1e192c] mt-0.5 truncate">
-                {currentPreviewItem?.categoryName || currentPreviewItem?.product.name}
+                {previewProduct.name}
               </h3>
             </div>
 
-            <div className="mt-4 rounded-2xl overflow-hidden bg-[#faf7fd] border border-[#f0ebf5] aspect-[3/4]">
-              <StoreProductImage
-                src={currentPreviewItem?.product.thumbnail_url}
-                alt={currentPreviewItem?.product.name || 'Prévia'}
-                aspectRatio="aspect-[3/4]"
-                className="w-full h-full object-contain"
-              />
-            </div>
+            {previewSlides.length > 0 && currentPreviewSlide ? (
+              <>
+                <div className="mt-4 rounded-2xl overflow-hidden bg-[#faf7fd] border border-[#f0ebf5] aspect-[3/4] relative">
+                  <StoreProductImage
+                    key={currentPreviewSlide.src}
+                    src={currentPreviewSlide.src}
+                    alt={`${previewProduct.name} - ${currentPreviewSlide.label}`}
+                    aspectRatio="aspect-[3/4]"
+                    className="w-full h-full object-contain"
+                  />
+                  <div className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#352d43] shadow-xs border border-[#eee7f4]">
+                    {currentPreviewSlide.label}
+                  </div>
+                </div>
 
-            <div className="mt-4 flex items-center justify-between text-xs font-bold text-[#554c67]">
+                {previewSlides.length > 1 && (
+                  <div className="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+                    {previewSlides.map((slide, idx) => (
+                      <button
+                        key={slide.key}
+                        type="button"
+                        onClick={() => setCurrentPreviewIndex(idx)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                          safePreviewIndex === idx
+                            ? 'bg-[#1b1d33] text-white'
+                            : 'bg-[#f5effa] text-[#554c67] hover:bg-[#ecdeff]'
+                        }`}
+                      >
+                        {slide.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-4 flex items-center justify-between text-xs font-bold text-[#554c67]">
+                  <button
+                    type="button"
+                    onClick={prevPreview}
+                    disabled={previewSlides.length <= 1}
+                    className="w-8 h-8 rounded-full bg-[#f5effa] hover:bg-[#ecdeff] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Imagem anterior"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <span>
+                    {safePreviewIndex + 1} de {previewSlides.length}{' '}
+                    {previewSlides.length === 1 ? 'imagem' : 'imagens'}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={nextPreview}
+                    disabled={previewSlides.length <= 1}
+                    className="w-8 h-8 rounded-full bg-[#f5effa] hover:bg-[#ecdeff] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Próxima imagem"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="mt-4 rounded-2xl bg-[#faf7fd] border border-[#f0ebf5] py-14 px-6 text-center text-[#746b82]">
+                <BookOpen className="w-9 h-9 text-[#bda9d6] mx-auto mb-2" />
+                <p className="text-xs font-bold">
+                  Este material ainda não possui imagens de prévia cadastradas.
+                </p>
+              </div>
+            )}
+
+            <div className="mt-4 pt-3.5 border-t border-[#f0ebf5] flex items-center justify-between gap-3">
+              <div>
+                <span className="block text-[10px] text-[#9a91a6] font-medium">Valor único</span>
+                <strong className="font-black text-lg text-[#1e182b]">
+                  {formatCurrency(previewProduct.price)}
+                </strong>
+              </div>
+
               <button
-                onClick={prevPreview}
-                className="w-8 h-8 rounded-full bg-[#f5effa] hover:bg-[#ecdeff] flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Prévia anterior"
+                type="button"
+                onClick={() => {
+                  const target = previewProduct;
+                  setPreviewModalOpen(false);
+                  openProductModal(target);
+                }}
+                className="rounded-xl bg-[#1b1d33] hover:bg-[#111322] text-white font-black text-xs px-4 py-2.5 shadow-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <span>
-                {currentPreviewIndex + 1} de {previewItems.length} prévias
-              </span>
-
-              <button
-                onClick={nextPreview}
-                className="w-8 h-8 rounded-full bg-[#f5effa] hover:bg-[#ecdeff] flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Próxima prévia"
-              >
-                <ChevronRight className="w-4 h-4" />
+                <span>Ver detalhes e comprar</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -864,6 +1119,15 @@ export const StorePage: React.FC = () => {
         isOpen={productModalOpen}
         onClose={() => setProductModalOpen(false)}
         onBuy={(product) => handleBuy(product)}
+        onAddToCart={handleAddProductToCart}
+      />
+
+      <StoreKitModal
+        kit={selectedKitModal}
+        isOpen={kitModalOpen}
+        onClose={() => setKitModalOpen(false)}
+        onAddToCart={handleAddKitToCart}
+        onBuyNow={handleBuyKit}
       />
 
       {/* Rodapé Branco */}

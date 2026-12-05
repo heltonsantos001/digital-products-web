@@ -167,7 +167,7 @@ export const PaymentPage: React.FC = () => {
               <div className="pt-3 border-t border-emerald-200/60 flex items-start gap-2.5 text-xs text-slate-700 font-semibold leading-relaxed">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
-                  O arquivo PDF foi enviado diretamente para a sua caixa de entrada. Por segurança, o download só é feito pelo link enviado no e-mail.
+                  Todos os arquivos PDF dos produtos e kits comprados são enviados exclusivamente como <strong>anexos por e-mail</strong>, sem links de download. Caso não localize em instantes, verifique também sua caixa de spam ou lixo eletrônico.
                 </span>
               </div>
             </div>
@@ -188,12 +188,25 @@ export const PaymentPage: React.FC = () => {
               </div>
 
               {order?.items && order.items.length > 0 && (
-                <div className="pt-3 border-t border-slate-200/60">
-                  <span className="text-xs font-black text-brand-navy block mb-2">Itens Adquiridos:</span>
+                <div className="pt-3 border-t border-slate-200/60 space-y-2">
+                  <span className="text-xs font-black text-brand-navy block">Itens Adquiridos:</span>
                   {order.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between text-xs font-semibold text-slate-700 py-1">
-                      <span>• {item.product_name}</span>
-                      <span>{formatCurrency(item.subtotal)}</span>
+                    <div key={idx} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700">
+                        <span>
+                          • {item.quantity > 1 ? `${item.quantity}x ` : ''}
+                          {item.product_name}
+                          {item.item_type === 'kit' ? ' (Kit)' : ''}
+                        </span>
+                        <span>{formatCurrency(item.subtotal)}</span>
+                      </div>
+                      {item.kit_products && item.kit_products.length > 0 && (
+                        <ul className="pl-4 space-y-0.5 text-[11px] text-slate-500 font-medium">
+                          {item.kit_products.map((kp, kIdx) => (
+                            <li key={kIdx}>↳ {kp.product_name}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   ))}
                 </div>

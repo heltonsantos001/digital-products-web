@@ -88,3 +88,32 @@
   outline: 3px solid rgba(110, 83, 50, 0.4);
   outline-offset: 3px;
 }
+
+@keyframes showcaseEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-showcase-enter {
+  animation: showcaseEnter 0.35s ease-out;
+}
+
+@keyframes showcaseProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-showcase-progress {
+  transform-origin: left;
+  animation: showcaseProgress 5s linear forwards;
+}

@@ -34,6 +34,35 @@ export function isEnglishProduct(
   return isEnglishCategoryName(product.category_name);
 }
 
+export interface ProductPreviewSlide {
+  key: 'cover' | 'preview_1' | 'preview_2';
+  label: string;
+  src: string;
+}
+
+export function hasProductInsidePreviews(
+  product?: Pick<Product, 'preview_image_1' | 'preview_image_2'> | null
+): boolean {
+  return Boolean(product?.preview_image_1 || product?.preview_image_2);
+}
+
+export function getProductPreviewSlides(
+  product?: Pick<Product, 'thumbnail_url' | 'preview_image_1' | 'preview_image_2'> | null
+): ProductPreviewSlide[] {
+  if (!product) return [];
+  const slides: ProductPreviewSlide[] = [];
+  if (product.thumbnail_url) {
+    slides.push({ key: 'cover', label: 'Capa', src: product.thumbnail_url });
+  }
+  if (product.preview_image_1) {
+    slides.push({ key: 'preview_1', label: 'Prévia 1', src: product.preview_image_1 });
+  }
+  if (product.preview_image_2) {
+    slides.push({ key: 'preview_2', label: 'Prévia 2', src: product.preview_image_2 });
+  }
+  return slides;
+}
+
 export function formatCurrency(value: number, currency: string = 'BRL'): string {
   try {
     return new Intl.NumberFormat('pt-BR', {

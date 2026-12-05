@@ -98,12 +98,77 @@ export interface Product {
   price: number;
   status: 'active' | 'inactive' | 'archived';
   thumbnail_url: string | null;
+  preview_image_1?: string | null;
+  preview_image_2?: string | null;
   product_type: 'pdf' | 'ebook' | 'software' | 'audio' | 'video' | 'archive' | 'other';
   created_by_admin_id?: number;
   created_at: string;
   updated_at: string;
   category_name?: string;
   file?: ProductFile | null;
+}
+
+export interface ProductKitProduct {
+  id: number;
+  uuid: string;
+  category_id: number;
+  category_name?: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  status: 'active' | 'inactive' | 'archived';
+  thumbnail_url: string | null;
+  preview_image_1?: string | null;
+  preview_image_2?: string | null;
+  product_type: 'pdf' | 'ebook' | 'software' | 'audio' | 'video' | 'archive' | 'other';
+}
+
+export interface AdminProductKitProduct extends ProductKitProduct {
+  kit_item_id: number;
+  has_digital_file: boolean;
+}
+
+export interface ProductKit {
+  id: number;
+  uuid: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  individual_total_price: number;
+  status: 'active' | 'inactive' | 'archived';
+  created_at: string;
+  updated_at: string;
+  products: ProductKitProduct[];
+}
+
+export interface AdminProductKit extends Omit<ProductKit, 'products'> {
+  products: AdminProductKitProduct[];
+}
+
+export interface CreateProductKitInput {
+  name: string;
+  slug?: string;
+  description: string;
+  price: number;
+  status?: 'active' | 'inactive' | 'archived';
+  product_ids: number[];
+}
+
+export interface UpdateProductKitInput {
+  name?: string;
+  slug?: string;
+  description?: string;
+  price?: number;
+  status?: 'active' | 'inactive' | 'archived';
+  product_ids?: number[];
+}
+
+export interface DeleteProductKitResult {
+  deleted: boolean;
+  archived: boolean;
+  kit?: AdminProductKit;
 }
 
 // Structured Visual Meta for Sales Page (parsed from description if JSON)
@@ -118,29 +183,52 @@ export interface ProductVisualMeta {
 }
 
 // Order & Checkout Types
+export type CheckoutOrderItemInput =
+  | {
+      item_type?: 'product';
+      product_id: number;
+      kit_id?: never;
+      quantity: number;
+    }
+  | {
+      item_type: 'kit';
+      kit_id: number;
+      product_id?: never;
+      quantity: number;
+    };
+
 export interface CheckoutInput {
   customer: {
     name: string;
     email: string;
     cpfCnpj: string;
   };
-  items: Array<{
-    product_id: number;
-    quantity: number;
-  }>;
+  items: CheckoutOrderItemInput[];
   payment_method: 'pix';
+}
+
+export interface OrderItemKitProductSnapshot {
+  product_id?: number;
+  product_name_snapshot?: string;
+  product_price_snapshot?: number;
+  product_type_snapshot?: string;
+  product_name?: string;
+  product_type?: string;
 }
 
 export interface OrderItem {
   id: number;
   order_id: number;
-  product_id: number;
+  item_type?: 'product' | 'kit';
+  product_id: number | null;
+  kit_id?: number | null;
   product_name_snapshot: string;
   product_price_snapshot: number;
   product_type_snapshot: string;
   quantity: number;
   subtotal: number;
   created_at: string;
+  kit_products?: OrderItemKitProductSnapshot[];
 }
 
 export interface Order {
@@ -199,9 +287,14 @@ export interface PublicOrder {
     email: string;
   } | null;
   items: Array<{
+    item_type?: 'product' | 'kit';
     product_name: string;
     quantity: number;
     subtotal: number;
+    kit_products?: Array<{
+      product_name: string;
+      product_type?: string;
+    }>;
   }>;
 }
 

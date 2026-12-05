@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   LayoutDashboard,
   Package,
+  Layers,
   FolderTree,
   ShoppingBag,
   Users,
@@ -36,6 +37,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       label: 'Produtos Digitais',
       to: '/admin/produtos',
       icon: <Package className="w-5 h-5 shrink-0" />,
+      permission: 'products.view',
+    },
+    {
+      label: 'Kits de Produtos',
+      to: '/admin/kits',
+      icon: <Layers className="w-5 h-5 shrink-0" />,
       permission: 'products.view',
     },
     {

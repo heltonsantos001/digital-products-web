@@ -12,6 +12,7 @@ import { PermissionGuard } from './guards/PermissionGuard';
 // Storefront Pages
 import { StorePage } from '../pages/storefront/StorePage';
 import { EnglishPage } from '../pages/storefront/EnglishPage';
+import { KitDetailsPage } from '../pages/storefront/KitDetailsPage';
 import { CheckoutPage } from '../pages/checkout/CheckoutPage';
 import { PaymentPage } from '../pages/payment/PaymentPage';
 import { CustomerDownloadPage } from '../pages/download/CustomerDownloadPage';
@@ -24,6 +25,7 @@ import { AdminResetPasswordPage } from '../pages/auth/AdminResetPasswordPage';
 // Admin Protected Pages
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminProductsPage } from '../pages/admin/AdminProductsPage';
+import { AdminKitsPage } from '../pages/admin/AdminKitsPage';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
 import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
 import { AdminCustomersPage } from '../pages/admin/AdminCustomersPage';
@@ -40,6 +42,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/" element={<StorePage />} />
         <Route path="/ingles" element={<EnglishPage />} />
         <Route path="/produto/:slug" element={<StorePage />} />
+        <Route path="/kit/:id" element={<KitDetailsPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/pagamento/:uuid" element={<PaymentPage />} />
         <Route path="/download/:token" element={<CustomerDownloadPage />} />
@@ -72,6 +75,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <PermissionGuard permission="products.view">
               <AdminProductsPage />
+            </PermissionGuard>
+          }
+        />
+        <Route
+          path="kits"
+          element={
+            <PermissionGuard permission="products.view">
+              <AdminKitsPage />
             </PermissionGuard>
           }
         />
