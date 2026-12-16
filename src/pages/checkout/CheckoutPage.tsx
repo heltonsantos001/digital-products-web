@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,11 +7,13 @@ import { productService } from '../../services/product.service';
 import { kitService } from '../../services/kit.service';
 import { orderService } from '../../services/order.service';
 import { HydratedCartItem, useCart } from '../../contexts/CartContext';
-import { CheckoutOrderItemInput, Product, ProductKit } from '../../types';
+import { CheckoutInput, CheckoutOrderItemInput, Product, ProductKit } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { getErrorMessage } from '../../services/api';
 import { StoreProductImage } from '../../components/storefront/StoreProductImage';
 import { StoreKitCover } from '../../components/storefront/StoreKitCover';
+import { OrderBumpCarousel } from '../../components/checkout/OrderBumpCarousel';
+import { useOrderBumps } from '../../hooks/useOrderBumps';
 import {
   ShoppingBag,
   ShieldCheck,
@@ -29,7 +31,15 @@ import {
   Minus,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `checkout-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
 
 function isValidCpfCnpj(value: string): boolean {
   const digits = value.replace(/\D/g, '');
@@ -227,6 +237,46 @@ export const CheckoutPage: React.FC = () => {
 
   const hasUnavailableItems = summaryItems.some((i) => !i.available);
 
+  const checkoutOrderItems = useMemo<CheckoutOrderItemInput[]>(
+    () =>
+      summaryItems
+        .filter((item) => item.available && item.quantity > 0)
+        .map((item) =>
+          item.item_type === 'kit'
+            ? { item_type: 'kit', kit_id: item.id, quantity: item.quantity }
+            : { item_type: 'product', product_id: item.id, quantity: item.quantity }
+        ),
+    [summaryItems]
+  );
+
+  const {
+    eligibleOffers,
+    acceptedOffers,
+    pricing,
+    rotationIntervalSeconds,
+    loadingOffers,
+    mutatingOfferId,
+    feedback: orderBumpFeedback,
+    clearFeedback: clearOrderBumpFeedback,
+    acceptOffer,
+    removeOffer,
+    refreshOffers,
+    acceptedSelections,
+  } = useOrderBumps(
+    checkoutOrderItems,
+    !loadingItems && checkoutOrderItems.length > 0
+  );
+
+  const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
+  const attemptSignature = useMemo(
+    () => JSON.stringify({ items: checkoutOrderItems, order_bumps: acceptedSelections }),
+    [checkoutOrderItems, acceptedSelections]
+  );
+
+  useEffect(() => {
+    idempotencyKeyRef.current = generateIdempotencyKey();
+  }, [attemptSignature]);
+
   const onSubmit = async (data: CheckoutFormData) => {
     setSubmitting(true);
     setApiError(null);
@@ -274,14 +324,19 @@ export const CheckoutPage: React.FC = () => {
         return;
       }
 
-      const result = await orderService.checkout({
+      const checkoutPayload: CheckoutInput = {
         customer: {
           name: data.name.trim(),
           email: data.email.trim().toLowerCase(),
           cpfCnpj: data.cpfCnpj.replace(/\D/g, ''),
         },
         items: checkoutItems,
+        ...(acceptedSelections.length > 0 ? { order_bumps: acceptedSelections } : {}),
         payment_method: data.payment_method,
+      };
+
+      const result = await orderService.checkout(checkoutPayload, {
+        idempotencyKey: idempotencyKeyRef.current,
       });
 
       if (isCartCheckout) {
@@ -298,7 +353,14 @@ export const CheckoutPage: React.FC = () => {
         },
       });
     } catch (err) {
-      setApiError(getErrorMessage(err));
+      const msg = getErrorMessage(err);
+      if (acceptedSelections.length > 0) {
+        setApiError(`${msg} Revise os itens e ofertas do pedido antes de tentar novamente.`);
+        await refreshOffers();
+      } else {
+        setApiError(msg);
+      }
+      idempotencyKeyRef.current = generateIdempotencyKey();
     } finally {
       setSubmitting(false);
     }
@@ -492,6 +554,80 @@ export const CheckoutPage: React.FC = () => {
               ))}
             </div>
 
+            {/* Accepted Order Bump Offers */}
+            {acceptedOffers.length > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-brand-pink flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Ofertas Especiais Adicionadas</span>
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500">
+                    {acceptedOffers.length}{' '}
+                    {acceptedOffers.length === 1 ? 'oferta' : 'ofertas'}
+                  </span>
+                </div>
+
+                {acceptedOffers.map((bump) => {
+                  const isRemoving = mutatingOfferId === bump.offer_id;
+                  return (
+                    <div
+                      key={bump.offer_id}
+                      className="p-3 rounded-2xl border border-amber-200 bg-amber-50/50 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-14 rounded-xl overflow-hidden bg-white border border-amber-100 shrink-0">
+                          <StoreProductImage
+                            src={bump.thumbnail_url}
+                            alt={bump.product_name}
+                            aspectRatio="w-full h-full"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-pink text-white">
+                            Oferta Especial
+                          </span>
+                          <h4 className="text-xs font-black text-brand-navy truncate mt-0.5">
+                            {bump.product_name}
+                          </h4>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            {bump.original_price > bump.promotional_price && (
+                              <span className="text-[10px] font-bold text-slate-400 line-through">
+                                {formatCurrency(bump.original_price * bump.quantity)}
+                              </span>
+                            )}
+                            <span className="text-xs font-black text-emerald-700">
+                              {formatCurrency(bump.subtotal)}
+                            </span>
+                            {bump.savings_amount > 0 && (
+                              <span className="text-[10px] font-extrabold text-emerald-700">
+                                (-{formatCurrency(bump.savings_amount)})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={mutatingOfferId !== null}
+                        onClick={() => removeOffer(bump.offer_id)}
+                        aria-label={`Remover oferta ${bump.product_name}`}
+                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                      >
+                        {isRemoving ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-rose-600" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {/* What is included bullet points */}
             <div className="space-y-2 text-xs font-semibold text-slate-600 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-100">
               <div className="flex items-center gap-2 text-brand-navy font-bold">
@@ -511,16 +647,34 @@ export const CheckoutPage: React.FC = () => {
             {/* Pricing Summary Breakdown */}
             <div className="space-y-2.5 pt-3 border-t border-slate-100 text-xs sm:text-sm">
               <div className="flex justify-between text-slate-600 font-semibold">
-                <span>Subtotal (conferido na API)</span>
-                <span>{formatCurrency(estimatedTotal)}</span>
+                <span>Subtotal dos itens (conferido na API)</span>
+                <span>{formatCurrency(pricing ? pricing.items_subtotal : estimatedTotal)}</span>
               </div>
+              {acceptedOffers.length > 0 && pricing && (
+                <>
+                  <div className="flex justify-between text-slate-600 font-semibold">
+                    <span>
+                      Ofertas adicionais ({acceptedOffers.length})
+                    </span>
+                    <span>{formatCurrency(pricing.order_bumps_subtotal)}</span>
+                  </div>
+                  {pricing.order_bumps_savings > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-bold">
+                      <span>Economia nas ofertas</span>
+                      <span>-{formatCurrency(pricing.order_bumps_savings)}</span>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="flex justify-between text-slate-600 font-semibold">
                 <span>Frete (Envio por E-mail)</span>
                 <span className="text-brand-green font-bold">GRÁTIS</span>
               </div>
               <div className="flex justify-between text-base sm:text-lg font-black text-brand-navy pt-2 border-t border-slate-100">
                 <span>Total a Pagar</span>
-                <span className="text-brand-navy">{formatCurrency(estimatedTotal)}</span>
+                <span className="text-brand-navy">
+                  {formatCurrency(pricing ? pricing.total_amount : estimatedTotal)}
+                </span>
               </div>
             </div>
 
@@ -657,11 +811,50 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Order Bump Feedback & Carousel */}
+              {orderBumpFeedback && (
+                <div
+                  role={orderBumpFeedback.type === 'error' ? 'alert' : 'status'}
+                  className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 ${
+                    orderBumpFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : orderBumpFeedback.type === 'warning'
+                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    {orderBumpFeedback.type === 'success' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{orderBumpFeedback.message}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearOrderBumpFeedback}
+                    aria-label="Fechar mensagem da oferta"
+                    className="p-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <OrderBumpCarousel
+                offers={eligibleOffers}
+                rotationIntervalSeconds={rotationIntervalSeconds}
+                loading={loadingOffers}
+                mutatingOfferId={mutatingOfferId}
+                onAcceptOffer={(offerId) => acceptOffer(offerId, 1)}
+              />
+
               {/* Submit CTA */}
               <div className="pt-4">
                 <button
                   type="submit"
-                  disabled={submitting || hasUnavailableItems}
+                  disabled={submitting || hasUnavailableItems || mutatingOfferId !== null}
                   className="candy-button w-full bg-brand-yellow hover:bg-brand-yellow-hover text-brand-navy font-black text-base sm:text-lg py-3.5 sm:py-4 rounded-full flex items-center justify-center gap-2 cursor-pointer shadow-float disabled:opacity-50 transition-all"
                 >
                   {submitting ? (

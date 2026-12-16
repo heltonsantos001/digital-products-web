@@ -10,6 +10,7 @@ import { PaymentPage } from '../pages/payment/PaymentPage';
 import { productService } from '../services/product.service';
 import { kitService } from '../services/kit.service';
 import { orderService } from '../services/order.service';
+import { orderBumpService } from '../services/orderBump.service';
 import { Product, ProductKit } from '../types';
 
 vi.mock('../services/product.service', () => ({
@@ -30,6 +31,13 @@ vi.mock('../services/order.service', () => ({
   orderService: {
     checkout: vi.fn(),
     getPublicOrder: vi.fn(),
+  },
+}));
+
+vi.mock('../services/orderBump.service', () => ({
+  orderBumpService: {
+    getCheckoutOffers: vi.fn(),
+    validateCheckoutOffers: vi.fn(),
   },
 }));
 
@@ -99,6 +107,15 @@ describe('Carrinho Misto e Checkout (Produtos Individuais + Kits)', () => {
     localStorage.clear();
     vi.mocked(productService.getById).mockResolvedValue(prod10);
     vi.mocked(kitService.getPublicById).mockResolvedValue(kit1);
+    vi.mocked(orderBumpService.getCheckoutOffers).mockResolvedValue({
+      rotation_interval_seconds: 5,
+      offers: [],
+      cart_summary: {
+        items_subtotal: 0,
+        items_subtotal_cents: 0,
+        currency: 'BRL',
+      },
+    });
     vi.mocked(orderService.checkout).mockResolvedValue({
       order: {
         id: 500,
@@ -221,18 +238,21 @@ describe('Carrinho Misto e Checkout (Produtos Individuais + Kits)', () => {
     await user.click(screen.getByRole('button', { name: /CONFIRMAR E GERAR PAGAMENTO/i }));
 
     await waitFor(() => {
-      expect(orderService.checkout).toHaveBeenCalledWith({
-        customer: {
-          name: 'Maria Silva',
-          email: 'maria@teste.com',
-          cpfCnpj: VALID_CPF,
+      expect(orderService.checkout).toHaveBeenCalledWith(
+        {
+          customer: {
+            name: 'Maria Silva',
+            email: 'maria@teste.com',
+            cpfCnpj: VALID_CPF,
+          },
+          items: [
+            { item_type: 'product', product_id: 10, quantity: 1 },
+            { item_type: 'kit', kit_id: 1, quantity: 2 },
+          ],
+          payment_method: 'pix',
         },
-        items: [
-          { item_type: 'product', product_id: 10, quantity: 1 },
-          { item_type: 'kit', kit_id: 1, quantity: 2 },
-        ],
-        payment_method: 'pix',
-      });
+        { idempotencyKey: expect.any(String) }
+      );
     });
 
     // Após navegação para /pagamento/:uuid com status pago, exibe entrega por anexo de e-mail sem links
@@ -264,15 +284,18 @@ describe('Carrinho Misto e Checkout (Produtos Individuais + Kits)', () => {
     await user.click(screen.getByRole('button', { name: /CONFIRMAR E GERAR PAGAMENTO/i }));
 
     await waitFor(() => {
-      expect(orderService.checkout).toHaveBeenCalledWith({
-        customer: {
-          name: 'João Silva',
-          email: 'joao@teste.com',
-          cpfCnpj: VALID_CPF,
+      expect(orderService.checkout).toHaveBeenCalledWith(
+        {
+          customer: {
+            name: 'João Silva',
+            email: 'joao@teste.com',
+            cpfCnpj: VALID_CPF,
+          },
+          items: [{ item_type: 'product', product_id: 10, quantity: 1 }],
+          payment_method: 'pix',
         },
-        items: [{ item_type: 'product', product_id: 10, quantity: 1 }],
-        payment_method: 'pix',
-      });
+        { idempotencyKey: expect.any(String) }
+      );
     });
   });
 
@@ -299,15 +322,18 @@ describe('Carrinho Misto e Checkout (Produtos Individuais + Kits)', () => {
     await user.click(screen.getByRole('button', { name: /CONFIRMAR E GERAR PAGAMENTO/i }));
 
     await waitFor(() => {
-      expect(orderService.checkout).toHaveBeenCalledWith({
-        customer: {
-          name: 'Ana Souza',
-          email: 'ana@teste.com',
-          cpfCnpj: VALID_CPF,
+      expect(orderService.checkout).toHaveBeenCalledWith(
+        {
+          customer: {
+            name: 'Ana Souza',
+            email: 'ana@teste.com',
+            cpfCnpj: VALID_CPF,
+          },
+          items: [{ item_type: 'kit', kit_id: 1, quantity: 1 }],
+          payment_method: 'pix',
         },
-        items: [{ item_type: 'kit', kit_id: 1, quantity: 1 }],
-        payment_method: 'pix',
-      });
+        { idempotencyKey: expect.any(String) }
+      );
     });
   });
 });

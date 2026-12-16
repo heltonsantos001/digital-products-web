@@ -197,6 +197,7 @@ export const PaymentPage: React.FC = () => {
                           • {item.quantity > 1 ? `${item.quantity}x ` : ''}
                           {item.product_name}
                           {item.item_type === 'kit' ? ' (Kit)' : ''}
+                          {item.is_order_bump ? ' (Oferta Especial)' : ''}
                         </span>
                         <span>{formatCurrency(item.subtotal)}</span>
                       </div>

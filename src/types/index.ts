@@ -1,3 +1,6 @@
+export * from './orderBump';
+import type { AcceptedOrderBumpSelection, OrderOrderBumpSnapshot } from './orderBump';
+
 // API Response Envelopes
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -204,6 +207,7 @@ export interface CheckoutInput {
     cpfCnpj: string;
   };
   items: CheckoutOrderItemInput[];
+  order_bumps?: AcceptedOrderBumpSelection[];
   payment_method: 'pix';
 }
 
@@ -227,6 +231,10 @@ export interface OrderItem {
   product_type_snapshot: string;
   quantity: number;
   subtotal: number;
+  is_order_bump?: boolean;
+  original_price_snapshot?: number | null;
+  discount_amount_snapshot?: number | null;
+  order_bump_offer_id?: number | null;
   created_at: string;
   kit_products?: OrderItemKitProductSnapshot[];
 }
@@ -250,6 +258,7 @@ export interface Order {
     email: string;
   } | null;
   items?: OrderItem[];
+  order_bumps?: OrderOrderBumpSnapshot[];
   payment?: {
     id: number;
     gateway_name: string;
@@ -291,11 +300,13 @@ export interface PublicOrder {
     product_name: string;
     quantity: number;
     subtotal: number;
+    is_order_bump?: boolean;
     kit_products?: Array<{
       product_name: string;
       product_type?: string;
     }>;
   }>;
+  order_bumps?: OrderOrderBumpSnapshot[];
 }
 
 // Deliveries

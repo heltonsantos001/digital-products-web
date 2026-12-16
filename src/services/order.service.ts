@@ -14,8 +14,21 @@ export interface OrderQueryParams {
 
 export const orderService = {
   // Public Storefront Checkout
-  async checkout(input: CheckoutInput): Promise<CheckoutResult> {
-    const response = await api.post<ApiResponse<CheckoutResult>>('/checkout', input);
+  async checkout(
+    input: CheckoutInput,
+    options?: { idempotencyKey?: string }
+  ): Promise<CheckoutResult> {
+    const response = await api.post<ApiResponse<CheckoutResult>>(
+      '/checkout',
+      input,
+      options?.idempotencyKey
+        ? {
+            headers: {
+              'Idempotency-Key': options.idempotencyKey,
+            },
+          }
+        : undefined
+    );
     return response.data.data;
   },
 

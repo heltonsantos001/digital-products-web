@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   ClipboardList,
   Settings,
+  Sparkles,
   LogOut,
   X,
   ExternalLink,
@@ -43,6 +44,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       label: 'Kits de Produtos',
       to: '/admin/kits',
       icon: <Layers className="w-5 h-5 shrink-0" />,
+      permission: 'products.view',
+    },
+    {
+      label: 'Order Bumps',
+      to: '/admin/order-bumps',
+      icon: <Sparkles className="w-5 h-5 shrink-0" />,
       permission: 'products.view',
     },
     {

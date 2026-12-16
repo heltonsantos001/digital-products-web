@@ -26,6 +26,7 @@ import { AdminResetPasswordPage } from '../pages/auth/AdminResetPasswordPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminProductsPage } from '../pages/admin/AdminProductsPage';
 import { AdminKitsPage } from '../pages/admin/AdminKitsPage';
+import { AdminOrderBumpsPage } from '../pages/admin/AdminOrderBumpsPage';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
 import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
 import { AdminCustomersPage } from '../pages/admin/AdminCustomersPage';
@@ -83,6 +84,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <PermissionGuard permission="products.view">
               <AdminKitsPage />
+            </PermissionGuard>
+          }
+        />
+        <Route
+          path="order-bumps"
+          element={
+            <PermissionGuard permission="products.view">
+              <AdminOrderBumpsPage />
             </PermissionGuard>
           }
         />
