@@ -369,12 +369,12 @@ describe('Admin Password Recovery Flow', () => {
       const confirmInput = screen.getByLabelText(/Confirmar Nova Senha/i);
       const submitBtn = screen.getByRole('button', { name: /Atualizar Senha/i });
 
-      // Menor que 8 caracteres
-      await user.type(passwordInput, '1234567');
-      await user.type(confirmInput, '1234567');
+      // Menor que 15 caracteres
+      await user.type(passwordInput, '12345678901234');
+      await user.type(confirmInput, '12345678901234');
       await user.click(submitBtn);
       expect(
-        await screen.findByText('A nova senha deve ter no mínimo 8 caracteres')
+        await screen.findByText('A nova senha deve ter no mínimo 15 caracteres')
       ).toBeInTheDocument();
 
       // Maior que 128 caracteres
@@ -393,8 +393,8 @@ describe('Admin Password Recovery Flow', () => {
       // Apenas espaços
       await user.clear(passwordInput);
       await user.clear(confirmInput);
-      await user.type(passwordInput, '        ');
-      await user.type(confirmInput, '        ');
+      await user.type(passwordInput, '               ');
+      await user.type(confirmInput, '               ');
       await user.click(submitBtn);
       expect(
         await screen.findByText('A nova senha não pode conter apenas espaços')
@@ -403,8 +403,8 @@ describe('Admin Password Recovery Flow', () => {
       // Confirmação diferente
       await user.clear(passwordInput);
       await user.clear(confirmInput);
-      await user.type(passwordInput, 'NovaSenha@2026');
-      await user.type(confirmInput, 'OutraSenha@2026');
+      await user.type(passwordInput, 'NovaSenhaForte@2026');
+      await user.type(confirmInput, 'OutraSenhaForte@2026');
       await user.click(submitBtn);
       expect(await screen.findByText('As senhas não coincidem')).toBeInTheDocument();
 

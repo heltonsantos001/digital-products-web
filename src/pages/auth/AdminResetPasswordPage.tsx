@@ -21,7 +21,7 @@ const resetSchema = z
   .object({
     password: z
       .string()
-      .min(8, 'A nova senha deve ter no mínimo 8 caracteres')
+      .min(15, 'A nova senha deve ter no mínimo 15 caracteres')
       .max(128, 'A nova senha deve ter no máximo 128 caracteres')
       .refine((value) => value.trim().length > 0, {
         message: 'A nova senha não pode conter apenas espaços',
@@ -248,7 +248,7 @@ export const AdminResetPasswordPage: React.FC = () => {
                 htmlFor="reset-password"
                 className="block text-xs font-bold text-slate-700 mb-1.5"
               >
-                Nova Senha (mínimo 8 caracteres)
+                Nova Senha (mínimo 15 caracteres)
               </label>
               <div className="relative">
                 <input

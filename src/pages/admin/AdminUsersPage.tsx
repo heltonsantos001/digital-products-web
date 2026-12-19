@@ -127,6 +127,18 @@ export const AdminUsersPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!editingAdmin || password.length > 0) {
+      if (password.length < 15) {
+        alert('A senha deve ter no mínimo 15 caracteres.');
+        return;
+      }
+      if (password.trim().length === 0) {
+        alert('A senha não pode conter apenas espaços.');
+        return;
+      }
+    }
+
     setSaving(true);
     setErrorMsg(null);
 
@@ -368,12 +380,12 @@ export const AdminUsersPage: React.FC = () => {
 
               <div>
                 <label className="block mb-1">
-                  {editingAdmin ? 'Nova Senha (deixe em branco para manter a atual)' : 'Senha de Acesso * (mínimo 8 caracteres)'}
+                  {editingAdmin ? 'Nova Senha (opcional — mínimo 15 caracteres; deixe em branco para manter a atual)' : 'Senha de Acesso * (mínimo 15 caracteres)'}
                 </label>
                 <input
                   type="password"
                   required={!editingAdmin}
-                  minLength={8}
+                  minLength={15}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
