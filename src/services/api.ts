@@ -1,7 +1,10 @@
-﻿import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiResponse } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1').replace(/\/+$/, '');
+
+const PUBLIC_RECOVERY_AUTH_PATTERN = /(?:^|\/)auth\/(forgot-password|reset-password)(?:$|[?#])/;
+const SKIP_REFRESH_AUTH_PATTERN = /(?:^|\/)auth\/(login|refresh|forgot-password|reset-password)(?:$|[?#])/;
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -66,9 +69,20 @@ export function clearAuthTokens() {
 // Request Interceptor: attach Bearer token
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = getAccessToken();
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    const isPublicRecovery = PUBLIC_RECOVERY_AUTH_PATTERN.test(config.url ?? '');
+    if (isPublicRecovery) {
+      if (config.headers) {
+        if (typeof config.headers.delete === 'function') {
+          config.headers.delete('Authorization');
+        } else {
+          delete config.headers.Authorization;
+        }
+      }
+    } else {
+      const token = getAccessToken();
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     if (config.data instanceof FormData && config.headers) {
       if (typeof config.headers.delete === 'function') {
@@ -90,8 +104,8 @@ api.interceptors.response.use(
 
     // If 401 and request not already retried
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-      // Don't retry login endpoint
-      if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
+      // Don't retry login, refresh, or public password recovery endpoints
+      if (SKIP_REFRESH_AUTH_PATTERN.test(originalRequest.url ?? '')) {
         return Promise.reject(error);
       }
 

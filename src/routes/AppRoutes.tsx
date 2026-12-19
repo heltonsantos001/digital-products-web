@@ -53,6 +53,7 @@ export const AppRoutes: React.FC = () => {
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin/forgot-password" element={<AdminForgotPasswordPage />} />
       <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
+      <Route path="/auth/reset-password" element={<AdminResetPasswordPage />} />
 
       {/* Admin Protected Routes with RBAC Guards */}
       <Route
