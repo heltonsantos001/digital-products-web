@@ -1,4 +1,5 @@
 export * from './orderBump';
+export * from './contact';
 import type { AcceptedOrderBumpSelection, OrderOrderBumpSnapshot } from './orderBump';
 
 // API Response Envelopes

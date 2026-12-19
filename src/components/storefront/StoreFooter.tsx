@@ -1,25 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Heart, X, Shield, FileText, Mail, Send, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, Heart, X, Shield, FileText } from 'lucide-react';
+import { StoreContactForm } from './StoreContactForm';
 
 export const StoreFooter: React.FC = () => {
   const [modalType, setModalType] = useState<'terms' | 'privacy' | null>(null);
-
-  // Estado puramente estético do formulário de contato
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Comportamento puramente estético: simula o envio com sucesso
-    setIsSubmitted(true);
-    setTimeout(() => {
-      setName('');
-      setEmail('');
-      setMessage('');
-    }, 2500);
-  };
 
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
@@ -32,113 +16,8 @@ export const StoreFooter: React.FC = () => {
       <footer id="contato-rodape" className="bg-white border-t border-[#DECBB0] pt-14 pb-10 text-[#2B221B]">
         <div className="max-w-6xl mx-auto px-5 sm:px-6">
 
-          {/* Bloco Estético de Formulário de E-mail / Contato (fundo branco com borda suave) */}
-          <div className="bg-[#FAF8F5] border border-[#E5DDD2] rounded-3xl p-6 sm:p-9 mb-12 shadow-xs">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Apresentação do Canal de Contato */}
-              <div className="lg:col-span-5 space-y-3">
-                <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-black tracking-wider uppercase text-[#7A5B35] bg-white px-3 py-1 rounded-full border border-[#E5DDD2] shadow-2xs">
-                  <Mail className="w-3.5 h-3.5 text-[#8C6D46]" />
-                  <span>Atendimento & Contato</span>
-                </div>
-
-                <h3 className="font-black text-xl sm:text-2xl text-[#1e192c] tracking-tight leading-tight">
-                  Envie uma mensagem direta para a nossa equipe
-                </h3>
-
-                <p className="text-xs sm:text-sm text-[#6C5B4E] leading-relaxed max-w-sm">
-                  Dúvidas sobre os materiais para recortar, sugestões de novos temas ou suporte? Preencha os campos e fale com a gente por e-mail.
-                </p>
-
-                <div className="pt-2 text-[11px] text-[#8C7A6B] flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#10b981]"></span>
-                  <span>Canal direto com o e-mail oficial da empresa</span>
-                </div>
-              </div>
-
-              {/* Formulário com Campos: Nome, E-mail e Texto */}
-              <div className="lg:col-span-7">
-                {isSubmitted ? (
-                  <div className="bg-[#F0F7F2] border border-[#CCE3D2] rounded-2xl p-6 text-center animate-in fade-in duration-200">
-                    <CheckCircle2 className="w-10 h-10 text-[#2E7D46] mx-auto mb-2" />
-                    <h4 className="font-black text-sm sm:text-base text-[#1E4D2B]">
-                      Mensagem preparada para envio!
-                    </h4>
-                    <p className="text-xs text-[#3E6D4B] mt-1">
-                      Este formulário está pronto visualmente e configurado para direcionar ao e-mail da nossa empresa.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setIsSubmitted(false)}
-                      className="mt-4 px-4 py-1.5 rounded-xl bg-[#2E7D46] text-white text-xs font-bold hover:bg-[#256639] transition-colors cursor-pointer"
-                    >
-                      Enviar outra mensagem
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-3.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-xs font-extrabold text-[#4A3B2C] mb-1.5">
-                          Seu Nome
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Digite seu nome completo"
-                          className="w-full rounded-xl border border-[#DDCFC0] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#2B221B] placeholder-[#A39284] outline-none focus:border-[#8C6D46] focus:ring-2 focus:ring-[#8C6D46]/20 transition-all"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-extrabold text-[#4A3B2C] mb-1.5">
-                          Seu E-mail
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="seuemail@exemplo.com"
-                          className="w-full rounded-xl border border-[#DDCFC0] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#2B221B] placeholder-[#A39284] outline-none focus:border-[#8C6D46] focus:ring-2 focus:ring-[#8C6D46]/20 transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-extrabold text-[#4A3B2C] mb-1.5">
-                        Mensagem ou Dúvida
-                      </label>
-                      <textarea
-                        required
-                        rows={3}
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Escreva aqui o que você gostaria de nos dizer..."
-                        className="w-full rounded-xl border border-[#DDCFC0] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#2B221B] placeholder-[#A39284] outline-none focus:border-[#8C6D46] focus:ring-2 focus:ring-[#8C6D46]/20 transition-all resize-none"
-                      />
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                      <span className="text-[10px] sm:text-[11px] text-[#8C7A6B]">
-                        * Campos para envio direto ao e-mail de atendimento da empresa.
-                      </span>
-
-                      <button
-                        type="submit"
-                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#2B221B] hover:bg-[#1C1510] text-white font-extrabold text-xs sm:text-sm shadow-xs hover:shadow-md transition-all cursor-pointer shrink-0"
-                      >
-                        <span>Enviar Mensagem</span>
-                        <Send className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </div>
-          </div>
+          {/* Formulário de Contato Integrado ao Backend */}
+          <StoreContactForm />
 
           {/* Links e Identidade da Marca */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-10">
